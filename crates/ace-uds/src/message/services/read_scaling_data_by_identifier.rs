@@ -3,12 +3,14 @@ use ace_core::{CodecError, FrameIter};
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadScalingDataByIdentifierRequest<'a> {
     pub data_identifiers: FrameIter<'a, DataIdentifier>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadScalingDataByIdentifierResponse<'a> {
     pub data_identifier: DataIdentifier,
@@ -16,6 +18,7 @@ pub struct ReadScalingDataByIdentifierResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ScalingByte<'a> {
     pub high_nibble: ScalingByteHighNibble,
     pub low_nibble: ScalingByteLowNibble,
@@ -108,6 +111,7 @@ impl ace_core::codec::FrameWrite for ScalingByte<'_> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum ScalingByteHighNibble {
@@ -140,6 +144,7 @@ pub enum ScalingByteHighNibble {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum ScalingByteLowNibble {
@@ -148,6 +153,7 @@ pub enum ScalingByteLowNibble {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ScalingByteExtension<'a> {
     BitMappedReportedWithoutMask(BitMappedReportedWithoutMask<'a>),
     Formula(Formula<'a>),
@@ -157,6 +163,7 @@ pub enum ScalingByteExtension<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct BitMappedReportedWithoutMask<'a> {
     pub mask_byte: u8,
     pub remaining: &'a [u8],
@@ -192,6 +199,7 @@ impl ace_core::codec::FrameWrite for BitMappedReportedWithoutMask<'_> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct Formula<'a> {
     pub formula_identifier: FormulaIdentifier,
@@ -201,6 +209,7 @@ pub struct Formula<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum FormulaIdentifier {
     #[frame(id = 0x00)]
@@ -230,6 +239,7 @@ pub enum FormulaIdentifier {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum UnitFormat {
@@ -418,6 +428,7 @@ pub enum UnitFormat {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct StateAndConnectionType {
     pub activity: StateAndConnectionTypeActivity,
     pub signal: StateAndConnectionTypeSignal,
@@ -512,6 +523,7 @@ impl ace_core::codec::FrameWrite for StateAndConnectionType {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum StateAndConnectionTypeActivity {
@@ -530,6 +542,7 @@ pub enum StateAndConnectionTypeActivity {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum StateAndConnectionTypeSignal {
@@ -544,6 +557,7 @@ pub enum StateAndConnectionTypeSignal {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum StateAndConnectionTypeInputSignal {
@@ -554,6 +568,7 @@ pub enum StateAndConnectionTypeInputSignal {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum StateAndConnectionTypeResistor {

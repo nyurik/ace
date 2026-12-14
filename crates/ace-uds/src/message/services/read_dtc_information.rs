@@ -3,6 +3,7 @@ use ace_core::{CodecError, FrameIter};
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum ReadDtcInformationRequest {
     #[frame(id_pat = "0x00 | 0x1B..=0x41 | 0x43..=0x54 | 0x57..=0x7F")]
@@ -35,6 +36,26 @@ pub enum ReadDtcInformationRequest {
     ReportMostRecentTestFailedDtcRequest(ReportMostRecentTestFailedDtcRequest),
     #[frame(id = 0x0E)]
     ReportMostRecentConfirmedDtcRequest(ReportMostRecentConfirmedDtcRequest),
+    // Report types 0x0F to 0x13 are the mirror-memory and emissions-OBD types of the 2013
+    // edition. Each reuses the request layout of an existing report type, which is how this
+    // codec reads them. NOT VERIFIED against the standard text: confirm the layouts and that
+    // the 2020 edition still defines them before relying on them.
+    #[frame(id = 0x0F)]
+    ReportMirrorMemoryDtcByStatusMaskRequest(ReportMirrorMemoryDtcByStatusMaskRequest),
+    #[frame(id = 0x10)]
+    ReportMirrorMemoryDtcExtDataRecordByDtcNumberRequest(
+        ReportMirrorMemoryDtcExtDataRecordByDtcNumberRequest,
+    ),
+    #[frame(id = 0x11)]
+    ReportNumberOfMirrorMemoryDtcByStatusMaskRequest(
+        ReportNumberOfMirrorMemoryDtcByStatusMaskRequest,
+    ),
+    #[frame(id = 0x12)]
+    ReportNumberOfEmissionsObdDtcByStatusMaskRequest(
+        ReportNumberOfEmissionsObdDtcByStatusMaskRequest,
+    ),
+    #[frame(id = 0x13)]
+    ReportEmissionsObdDtcByStatusMaskRequest(ReportEmissionsObdDtcByStatusMaskRequest),
     #[frame(id = 0x14)]
     ReportDtcFaultDetectionCounterRequest(ReportDtcFaultDetectionCounterRequest),
     #[frame(id = 0x15)]
@@ -64,6 +85,7 @@ pub enum ReadDtcInformationRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DtcStatusMask {
     pub test_failed: bool,
     pub test_failed_this_operational_cycle: bool,
@@ -76,22 +98,26 @@ pub struct DtcStatusMask {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportNumberOfDtcByStatusMaskRequest {
     pub dtc_status_mask: DtcStatusMask,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcByStatusMaskRequest {
     pub dtc_status_mask: DtcStatusMask,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcSnapshotIdentificationRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcSnapshotRecordByDtcNumberRequest {
     pub dtc_mask_record: [u8; 3],
@@ -99,12 +125,14 @@ pub struct ReportDtcSnapshotRecordByDtcNumberRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcStoredDataByRecordNumberRequest {
     pub dtc_stored_data_record_number: DtcStoredDataRecordNumber,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcExtDataRecordByDtcNumberRequest {
     pub dtc_mask_record: [u8; 3],
@@ -112,58 +140,111 @@ pub struct ReportDtcExtDataRecordByDtcNumberRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportNumberOfDtcBySeverityMaskRecordRequest {
     pub dtc_severity_mask_record: DtcSeverityMaskRecord,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcSeverityInformationRequest {
     pub dtc_severity_mask_record: DtcSeverityMaskRecord,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSeverityInformationOfDtcRequest {
     pub dtc_mask_record: [u8; 3],
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSupportedDtcRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportFirstTestFailedDtcRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportFirstConfirmedDtcRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportMostRecentTestFailedDtcRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportMostRecentConfirmedDtcRequest {}
 
+/// Report type 0x0F. Layout NOT VERIFIED: modelled on `ReportDtcByStatusMaskRequest`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportMirrorMemoryDtcByStatusMaskRequest {
+    pub dtc_status_mask: DtcStatusMask,
+}
+
+/// Report type 0x10. Layout NOT VERIFIED: modelled on `ReportDtcExtDataRecordByDtcNumberRequest`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportMirrorMemoryDtcExtDataRecordByDtcNumberRequest {
+    pub dtc_mask_record: [u8; 3],
+    pub dtc_ext_data_record_number: DtcExtendedDataRecordNumber,
+}
+
+/// Report type 0x11. Layout NOT VERIFIED: modelled on `ReportNumberOfDtcByStatusMaskRequest`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportNumberOfMirrorMemoryDtcByStatusMaskRequest {
+    pub dtc_status_mask: DtcStatusMask,
+}
+
+/// Report type 0x12. Layout NOT VERIFIED: modelled on `ReportNumberOfDtcByStatusMaskRequest`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportNumberOfEmissionsObdDtcByStatusMaskRequest {
+    pub dtc_status_mask: DtcStatusMask,
+}
+
+/// Report type 0x13. Layout NOT VERIFIED: modelled on `ReportDtcByStatusMaskRequest`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportEmissionsObdDtcByStatusMaskRequest {
+    pub dtc_status_mask: DtcStatusMask,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcFaultDetectionCounterRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcWithPermanentStatusRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcExtDataRecordByRecordNumberRequest {
     pub dtc_ext_data_record_number: DtcExtendedDataRecordNumber,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportUserDefMemoryDtcByStatusMaskRequest {
     pub dtc_status_mask: DtcStatusMask,
@@ -171,6 +252,7 @@ pub struct ReportUserDefMemoryDtcByStatusMaskRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportUserDefMemoryDtcSnapshotRecordByDtcNumberRequest {
     pub dtc_mask_record: [u8; 3],
@@ -179,6 +261,7 @@ pub struct ReportUserDefMemoryDtcSnapshotRecordByDtcNumberRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportUserDefMemoryDtcExtDataRecordByDtcNumberRequest {
     pub dtc_mask_record: [u8; 3],
@@ -187,12 +270,14 @@ pub struct ReportUserDefMemoryDtcExtDataRecordByDtcNumberRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSupportedDtcExtDataRecordRequest {
     pub dtc_ext_data_record_number: DtcExtendedDataRecordNumber,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportWwhObdDtcByMaskRecordRequest {
     pub functional_group_identifier: FunctionalGroup,
@@ -200,12 +285,14 @@ pub struct ReportWwhObdDtcByMaskRecordRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportWwhObdDtcWithPermanentStatusRequest {
     pub functional_group_identifier: FunctionalGroup,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcInformationByDtcReadinessGroupIdentifierRequest {
     pub functional_group_identifier: FunctionalGroup,
@@ -213,6 +300,7 @@ pub struct ReportDtcInformationByDtcReadinessGroupIdentifierRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum ReportType {
     #[frame(id_pat = "0x00 | 0x1B..=0x41 | 0x43..=0x54 | 0x57..=0x7F")]
@@ -245,6 +333,16 @@ pub enum ReportType {
     ReportMostRecentTestFailedDtc,
     #[frame(id = 0x0E)]
     ReportMostRecentConfirmedDtc,
+    #[frame(id = 0x0F)]
+    ReportMirrorMemoryDtcByStatusMask,
+    #[frame(id = 0x10)]
+    ReportMirrorMemoryDtcExtDataRecordByDtcNumber,
+    #[frame(id = 0x11)]
+    ReportNumberOfMirrorMemoryDtcByStatusMask,
+    #[frame(id = 0x12)]
+    ReportNumberOfEmissionsObdDtcByStatusMask,
+    #[frame(id = 0x13)]
+    ReportEmissionsObdDtcByStatusMask,
     #[frame(id = 0x14)]
     ReportDtcFaultDetectionCounter,
     #[frame(id = 0x15)]
@@ -263,9 +361,12 @@ pub enum ReportType {
     ReportWwhObdDtcByMaskRecord,
     #[frame(id = 0x55)]
     ReportWwhObdDtcWithPermanentStatus,
+    #[frame(id = 0x56)]
+    ReportDtcInformationByDtcReadinessGroupIdentifier,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum ReadDtcInformationResponse<'a> {
     #[frame(id = 0x01)]
@@ -296,6 +397,24 @@ pub enum ReadDtcInformationResponse<'a> {
     ReportMostRecentTestFailedDtcResponse(ReportMostRecentTestFailedDtcResponse<'a>),
     #[frame(id = 0x0E)]
     ReportMostRecentConfirmedDtcResponse(ReportMostRecentConfirmedDtcResponse<'a>),
+    // Response layouts for 0x0F to 0x13 are NOT VERIFIED: each repeats the layout of the
+    // report type it is modelled on (see the request types).
+    #[frame(id = 0x0F)]
+    ReportMirrorMemoryDtcByStatusMaskResponse(ReportMirrorMemoryDtcByStatusMaskResponse<'a>),
+    #[frame(id = 0x10)]
+    ReportMirrorMemoryDtcExtDataRecordByDtcNumberResponse(
+        ReportMirrorMemoryDtcExtDataRecordByDtcNumberResponse<'a>,
+    ),
+    #[frame(id = 0x11)]
+    ReportNumberOfMirrorMemoryDtcByStatusMaskResponse(
+        ReportNumberOfMirrorMemoryDtcByStatusMaskResponse,
+    ),
+    #[frame(id = 0x12)]
+    ReportNumberOfEmissionsObdDtcByStatusMaskResponse(
+        ReportNumberOfEmissionsObdDtcByStatusMaskResponse,
+    ),
+    #[frame(id = 0x13)]
+    ReportEmissionsObdDtcByStatusMaskResponse(ReportEmissionsObdDtcByStatusMaskResponse<'a>),
     #[frame(id = 0x14)]
     ReportDtcFaultDetectionCounterResponse(ReportDtcFaultDetectionCounterResponse<'a>),
     #[frame(id = 0x15)]
@@ -325,6 +444,7 @@ pub enum ReadDtcInformationResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportNumberOfDtcByStatusMaskResponse {
     pub dtc_status_availability_mask: DtcStatus,
@@ -332,7 +452,55 @@ pub struct ReportNumberOfDtcByStatusMaskResponse {
     pub dtc_count: [u8; 2],
 }
 
+/// Report type 0x0F response. NOT VERIFIED: modelled on `ReportDtcByStatusMaskResponse`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportMirrorMemoryDtcByStatusMaskResponse<'a> {
+    pub dtc_status_availability_mask: DtcStatus,
+    pub dtc_and_status_record: FrameIter<'a, DtcAndStatusRecord>,
+}
+
+/// Report type 0x10 response. NOT VERIFIED: modelled on `ReportDtcExtDataRecordByDtcNumberResponse`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportMirrorMemoryDtcExtDataRecordByDtcNumberResponse<'a> {
+    pub dtc_and_status_record: DtcAndStatusRecord,
+    pub dtc_ext_data_records: FrameIter<'a, DtcExtDataRecord<'a>>,
+}
+
+/// Report type 0x11 response. NOT VERIFIED: modelled on `ReportNumberOfDtcByStatusMaskResponse`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportNumberOfMirrorMemoryDtcByStatusMaskResponse {
+    pub dtc_status_availability_mask: DtcStatus,
+    pub dtc_format_identifier: DtcFormatIdentifier,
+    pub dtc_count: [u8; 2],
+}
+
+/// Report type 0x12 response. NOT VERIFIED: modelled on `ReportNumberOfDtcByStatusMaskResponse`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportNumberOfEmissionsObdDtcByStatusMaskResponse {
+    pub dtc_status_availability_mask: DtcStatus,
+    pub dtc_format_identifier: DtcFormatIdentifier,
+    pub dtc_count: [u8; 2],
+}
+
+/// Report type 0x13 response. NOT VERIFIED: modelled on `ReportDtcByStatusMaskResponse`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[frame(error = UdsError)]
+pub struct ReportEmissionsObdDtcByStatusMaskResponse<'a> {
+    pub dtc_status_availability_mask: DtcStatus,
+    pub dtc_and_status_record: FrameIter<'a, DtcAndStatusRecord>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportNumberOfDtcBySeverityMaskRecordResponse {
     pub dtc_status_availability_mask: DtcStatus,
@@ -341,6 +509,7 @@ pub struct ReportNumberOfDtcBySeverityMaskRecordResponse {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcByStatusMaskResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -348,6 +517,7 @@ pub struct ReportDtcByStatusMaskResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcAndStatusRecord {
     pub dtc_record: [u8; 3],
@@ -355,6 +525,7 @@ pub struct DtcAndStatusRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSupportedDtcsResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -362,6 +533,7 @@ pub struct ReportSupportedDtcsResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportFirstTestFailedDtcResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -369,6 +541,7 @@ pub struct ReportFirstTestFailedDtcResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportFirstConfirmedDtcResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -376,6 +549,7 @@ pub struct ReportFirstConfirmedDtcResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportMostRecentTestFailedDtcResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -383,6 +557,7 @@ pub struct ReportMostRecentTestFailedDtcResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportMostRecentConfirmedDtcResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -390,6 +565,7 @@ pub struct ReportMostRecentConfirmedDtcResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcWithPermanentStatusResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -397,12 +573,14 @@ pub struct ReportDtcWithPermanentStatusResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSnapshotIdentificationResponse<'a> {
     pub dtc_records: FrameIter<'a, DtcRecord>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcRecord {
     pub dtc_record: [u8; 3],
@@ -410,6 +588,7 @@ pub struct DtcRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcSnapshotRecordByDtcNumberResponse<'a> {
     pub dtc_and_status_record: DtcAndStatusRecord,
@@ -417,6 +596,7 @@ pub struct ReportDtcSnapshotRecordByDtcNumberResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcSnapshotRecord<'a> {
     pub dtc_snapshot_record_number: DtcSnapshotRecordNumber,
@@ -425,12 +605,14 @@ pub struct DtcSnapshotRecord<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcStoredDataByRecordNumberResponse<'a> {
     pub dtc_stored_data_records: FrameIter<'a, DtcStoredDataRecord<'a>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcStoredDataRecord<'a> {
     pub dtc_stored_data_record_number: DtcStoredDataRecordNumber,
@@ -440,6 +622,7 @@ pub struct DtcStoredDataRecord<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcExtDataRecordByDtcNumberResponse<'a> {
     pub dtc_and_status_record: DtcAndStatusRecord,
@@ -447,6 +630,7 @@ pub struct ReportDtcExtDataRecordByDtcNumberResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcExtDataRecord<'a> {
     pub dtc_ext_data_record_number: DtcExtendedDataRecordNumber,
@@ -454,6 +638,7 @@ pub struct DtcExtDataRecord<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcBySeverityMaskRecordResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -461,6 +646,7 @@ pub struct ReportDtcBySeverityMaskRecordResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSeverityInformationOfDtcResponse<'a> {
     pub dtc_status_availability_mask: DtcStatus,
@@ -468,12 +654,14 @@ pub struct ReportSeverityInformationOfDtcResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcFaultDetectionCounterResponse<'a> {
     pub dtc_fault_detection_counter_record: FrameIter<'a, DtcFaultDetectionRecord>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcExtDataRecordByRecordNumberResponse<'a> {
     pub dtc_ext_data_record_number: DtcExtendedDataRecordNumber,
@@ -481,6 +669,7 @@ pub struct ReportDtcExtDataRecordByRecordNumberResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ExtDtcAndStatusRecord<'a> {
     pub dtc_and_status_record: DtcAndStatusRecord,
@@ -488,6 +677,7 @@ pub struct ExtDtcAndStatusRecord<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportUserDefMemoryDtcByStatusMaskResponse<'a> {
     pub memory_selection: u8,
@@ -496,6 +686,7 @@ pub struct ReportUserDefMemoryDtcByStatusMaskResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportUserDefMemoryDtcSnapshotRecordByDtcNumberResponse<'a> {
     pub memory_selection: u8,
@@ -504,6 +695,7 @@ pub struct ReportUserDefMemoryDtcSnapshotRecordByDtcNumberResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct UserDefDTCSnapshotRecord<'a> {
     pub user_def_dtc_snapshot_record_number: DtcSnapshotRecordNumber,
@@ -512,6 +704,7 @@ pub struct UserDefDTCSnapshotRecord<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportUserDefMemoryDtcExtDataRecordByDtcNumberResponse<'a> {
     pub memory_selection: u8,
@@ -520,6 +713,7 @@ pub struct ReportUserDefMemoryDtcExtDataRecordByDtcNumberResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportSupportedDtcExtDataRecordResponse<'a> {
     pub memory_selection: u8,
@@ -528,6 +722,7 @@ pub struct ReportSupportedDtcExtDataRecordResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportWwhObdDtcByMaskRecordResponse<'a> {
     pub functional_group_identifier: FunctionalGroup,
@@ -538,6 +733,7 @@ pub struct ReportWwhObdDtcByMaskRecordResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportWwhObdDtcWithPermanentStatusResponse<'a> {
     pub functional_group_identifier: FunctionalGroup,
@@ -547,6 +743,7 @@ pub struct ReportWwhObdDtcWithPermanentStatusResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcInformationByReadinessGroupIdentifierResponse<'a> {
     pub functional_group_identifier: FunctionalGroup,
@@ -597,6 +794,7 @@ impl ace_core::codec::FrameWrite for DtcStatusMask {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum DtcSnapshotRecordNumber {
     #[frame(id_pat = "0x00 | 0xF0")]
@@ -608,6 +806,7 @@ pub enum DtcSnapshotRecordNumber {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum UserDefDtcSnapshotRecordNumber {
     #[frame(id_pat = "0x00..=0xFE")]
@@ -617,6 +816,7 @@ pub enum UserDefDtcSnapshotRecordNumber {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum DtcStoredDataRecordNumber {
     #[frame(id = 0x00)]
@@ -628,6 +828,7 @@ pub enum DtcStoredDataRecordNumber {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum DtcExtendedDataRecordNumber {
     #[frame(id_pat = "0x00 | 0xF0..=0xFD")]
@@ -645,6 +846,7 @@ pub enum DtcExtendedDataRecordNumber {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum UserDefDtcExtendedDataRecordNumber {
     #[frame(id_pat = "0x00")]
@@ -656,6 +858,7 @@ pub enum UserDefDtcExtendedDataRecordNumber {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcSeverityMaskRecord {
     pub dtc_severity_mask: DtcSeverity,
@@ -663,6 +866,7 @@ pub struct DtcSeverityMaskRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DtcSeverity {
     pub dtc_serverity_information: DtcSeverityInformation,
     pub dtc_class_information: DtcClassInformation,
@@ -716,6 +920,7 @@ impl ace_core::codec::FrameWrite for DtcSeverity {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DtcSeverityInformation {
     pub maintenance_only: bool,
     pub check_at_next_halt: bool,
@@ -723,6 +928,7 @@ pub struct DtcSeverityInformation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DtcClassInformation {
     pub dtc_class_0: bool,
     pub dtc_class_1: bool,
@@ -732,6 +938,7 @@ pub struct DtcClassInformation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DtcStatus {
     pub test_failed: bool,
     pub test_failed_this_operation_cycle: bool,
@@ -784,6 +991,7 @@ impl ace_core::codec::FrameWrite for DtcStatus {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum DtcFormatIdentifier {
     #[frame(id = 0x00)]
@@ -801,6 +1009,7 @@ pub enum DtcFormatIdentifier {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcAndSeverityRecord {
     pub dtc_severity: DtcSeverity,
@@ -810,6 +1019,7 @@ pub struct DtcAndSeverityRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DtcFaultDetectionRecord {
     pub dtc_record: [u8; 3],
@@ -817,6 +1027,7 @@ pub struct DtcFaultDetectionRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DataRecord<'a> {
     pub data_identifier: [u8; 2],
@@ -824,6 +1035,7 @@ pub struct DataRecord<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum WwhObdFormatIdentifier {
     #[frame(id = 0x02)]

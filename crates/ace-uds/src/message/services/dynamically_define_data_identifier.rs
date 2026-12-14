@@ -3,6 +3,7 @@ use ace_core::{FrameIter, FrameRead};
 use ace_macros::{FrameCodec, FrameWrite};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum DynamicallyDefineDataIdentifierRequest<'a> {
     #[frame(id_pat = "0x00 | 0x04..=0x7F")]
@@ -16,6 +17,7 @@ pub enum DynamicallyDefineDataIdentifierRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DefineByIdentifierRequest<'a> {
     pub dynamically_defined_data_identifier: DataIdentifier,
@@ -23,6 +25,7 @@ pub struct DefineByIdentifierRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DefineByMemoryAddressRequest<'a> {
     pub dynamically_defined_data_identifier: DataIdentifier,
@@ -31,12 +34,14 @@ pub struct DefineByMemoryAddressRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ClearDynamicallyDefinedDataIdentifier {
     pub dynamically_defined_data_identifier: DataIdentifier,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct MemoryData<'a> {
     pub memory_address: &'a [u8],
@@ -44,6 +49,7 @@ pub struct MemoryData<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum DefinitionType {
     #[frame(id = 0x01)]
@@ -55,6 +61,7 @@ pub enum DefinitionType {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct SourceData {
     pub source_data_identifier: DataIdentifier,
@@ -63,6 +70,7 @@ pub struct SourceData {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DynamicallyDefineDataIdentifierResponse {
     pub definition_type: DefinitionType,

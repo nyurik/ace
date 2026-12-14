@@ -34,6 +34,7 @@ const TIME_DELAY_NOT_EXPIRED: u8 = 0x37;
 const REQUEST_SEQUENCE_ERROR: u8 = 0x24;
 const CONDITIONS_NOT_CORRECT: u8 = 0x22;
 
+#[derive(Debug)]
 struct Handler;
 
 impl ServerHandler for Handler {
@@ -58,6 +59,7 @@ impl ServerHandler for Handler {
 }
 
 /// A provider whose key validation and seed length are both controllable.
+#[derive(Debug)]
 struct Provider {
     accept_key: bool,
     seed_len: usize,
@@ -339,3 +341,19 @@ fn a_seed_of_the_declared_length_is_accepted() {
 }
 
 // endregion: The configured seed length is enforced
+
+// region: Logging never carries the seed
+
+/// A pending seed must not appear in the server's debug output.
+#[test]
+fn the_debug_output_redacts_the_pending_seed() {
+    let mut s = server(true, SEED_LENGTH, 5);
+    exchange(&mut s, &REQUEST_SEED).expect("seed");
+
+    let text = format!("{s:?}");
+    assert!(text.contains("<redacted>"), "{text}");
+    // The provider's one-byte seed is 0xA0, which Debug would print as [160].
+    assert!(!text.contains("[160]"), "{text}");
+}
+
+// endregion: Logging never carries the seed

@@ -4,6 +4,7 @@ use ace_macros::FrameWrite;
 use crate::UdsError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestUploadRequest<'a> {
     pub data_format_identifier: u8,
@@ -35,6 +36,7 @@ impl<'a> FrameRead<'a> for RequestUploadRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestUploadResponse<'a> {
     pub length_format_identifier: u8,

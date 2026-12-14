@@ -2,6 +2,7 @@ use crate::{UdsError, message::DataIdentifier};
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WriteDataByIdentifierRequest<'a> {
     pub data_identifier: DataIdentifier,
@@ -9,6 +10,7 @@ pub struct WriteDataByIdentifierRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WriteDataByIdentifierResponse {
     pub data_identifier: DataIdentifier,

@@ -3,6 +3,7 @@ use ace_core::{FrameRead, take_n};
 use ace_macros::FrameWrite;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestDownloadRequest<'a> {
     pub data_format_identifier: u8,
@@ -34,6 +35,7 @@ impl<'a> FrameRead<'a> for RequestDownloadRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestDownloadResponse<'a> {
     pub length_format_identifier: u8,

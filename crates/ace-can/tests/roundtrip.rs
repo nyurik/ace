@@ -34,8 +34,8 @@ fn roundtrip<const N: usize>(
             .expect("next_frame should not fail")
         {
             SegmentResult::Complete => break,
-            SegmentResult::WaitForFlowControl => {
-                panic!("unexpected WaitForFlowControl with block_size=0");
+            SegmentResult::WaitForFlowControl | SegmentResult::WaitForSeparation { .. } => {
+                panic!("unexpected wait with block_size=0");
             }
             SegmentResult::Frame { len } => {
                 // Segmenter produces raw PCI bytes - feed directly, no stripping
@@ -238,6 +238,7 @@ fn roundtrip_with_block_size<const N: usize>(
         addressing_mode: addressing_mode.clone(),
         block_size,
         st_min: 0,
+        ..ReassemblerConfig::new(addressing_mode.clone())
     };
 
     let mut segmenter: Segmenter<N> = Segmenter::new(seg_config);
@@ -270,6 +271,9 @@ fn roundtrip_with_block_size<const N: usize>(
                     "segmenter is waiting for flow control the reassembler never sent \
                      (block_size={block_size})"
                 );
+            }
+            SegmentResult::WaitForSeparation { .. } => {
+                panic!("next_frame never waits for STmin");
             }
 
             SegmentResult::Frame { len } => {
@@ -327,6 +331,7 @@ fn fc_is_emitted_after_exactly_block_size_consecutive_frames() {
         addressing_mode: IsoTpAddressingMode::Normal,
         block_size: BLOCK_SIZE,
         st_min: 0,
+        ..ReassemblerConfig::new(IsoTpAddressingMode::Normal)
     });
 
     // First frame declaring 60 bytes. The first frame carries 6 and each consecutive frame
@@ -381,6 +386,7 @@ fn block_size_zero_emits_no_further_flow_control() {
         addressing_mode: IsoTpAddressingMode::Normal,
         block_size: 0,
         st_min: 0,
+        ..ReassemblerConfig::new(IsoTpAddressingMode::Normal)
     });
 
     let mut first = [0u8; 8];

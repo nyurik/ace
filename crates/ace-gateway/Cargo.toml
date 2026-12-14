@@ -1,6 +1,6 @@
 [package]
 name = "ace-gateway"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Samuel Preston <samp.reston@outlook.com>"]
@@ -21,7 +21,16 @@ alloc = [
 	"ace-macros/alloc",
 	"ace-client/alloc",
 	"ace-server/alloc",
-
+]
+defmt = [
+	"dep:defmt",
+	"heapless/defmt",
+	"ace-doip/defmt",
+	"ace-can/defmt",
+	"ace-proto/defmt",
+	"ace-core/defmt",
+	"ace-client/defmt",
+	"ace-server/defmt",
 ]
 
 [dependencies]
@@ -32,6 +41,7 @@ ace-core = { workspace = true }
 ace-macros = { workspace = true }
 ace-client = { workspace = true }
 ace-server = { workspace = true }
+defmt = { workspace = true, optional = true }
 
 [dev-dependencies]
 heapless = { workspace = true }

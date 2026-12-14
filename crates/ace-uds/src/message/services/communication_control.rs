@@ -3,6 +3,7 @@ use ace_core::CodecError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum CommunicationControlRequest {
     #[frame(id_pat = "0x00..=0x03", decode_inner)]
@@ -18,6 +19,7 @@ pub enum CommunicationControlRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WithoutEnhancedAddressInformation {
     pub control_type: ControlType,
@@ -25,6 +27,7 @@ pub struct WithoutEnhancedAddressInformation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WithEnhancedAddressInformation {
     pub control_type: ControlType,
@@ -33,6 +36,7 @@ pub struct WithEnhancedAddressInformation {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u16)]
 pub enum NodeIdentificationNumber {
@@ -44,6 +48,7 @@ pub enum NodeIdentificationNumber {
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum ControlType {
     #[frame(id = 0x00)]
@@ -67,6 +72,7 @@ pub enum ControlType {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct CommunicationType {
     pub communication_type: CommunicationTypeValue,
     pub subnet: Subnet,
@@ -74,6 +80,7 @@ pub struct CommunicationType {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum CommunicationTypeValue {
     IsoSaeReserved,
     NormalCommunicationMessages,
@@ -82,6 +89,7 @@ pub enum CommunicationTypeValue {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Subnet {
     DisableEnableSpecifiedCommuncationType,
     DisableEnableSubnetNumber,
@@ -89,6 +97,7 @@ pub enum Subnet {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum CommunicationTypeReserved {
     IsoSaeReserved,
 }
@@ -166,6 +175,7 @@ impl ace_core::codec::FrameWrite for CommunicationType {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct CommunicationControlResponse {
     pub control_type: ControlType,

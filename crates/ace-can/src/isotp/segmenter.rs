@@ -1,3 +1,5 @@
+use ace_core::clock::{Duration, Instant};
+
 use crate::error::IsoTpError;
 use crate::isotp::address::IsoTpAddressingMode;
 use crate::isotp::pci::{FlowStatus, PciFrame};
@@ -6,11 +8,24 @@ use crate::isotp::pci::{FlowStatus, PciFrame};
 
 /// Configuration for an ISO-TP segmenter session.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct SegmenterConfig {
     pub addressing_mode: IsoTpAddressingMode,
 
     /// Maximum data bytes per CAN frame - 8 for classic CAN, up to 64 for CAN FD.
     pub max_frame_data_len: usize,
+
+    /// Byte used to pad each frame up to the full frame length. `None` (the default) sends
+    /// frames at their natural length.
+    pub padding: Option<u8>,
+
+    /// N_As: how long a frame may wait for its bus confirmation. ISO 15765-2 default 1000 ms.
+    /// Used only by [`Segmenter::next_frame_at`].
+    pub n_as: Duration,
+
+    /// N_Bs: how long to wait for flow control after a first frame or the end of a block.
+    /// ISO 15765-2 default 1000 ms. Used only by the `_at` methods.
+    pub n_bs: Duration,
 }
 
 impl SegmenterConfig {
@@ -18,6 +33,9 @@ impl SegmenterConfig {
         Self {
             addressing_mode,
             max_frame_data_len: 8,
+            padding: None,
+            n_as: Duration::from_millis(1_000),
+            n_bs: Duration::from_millis(1_000),
         }
     }
 
@@ -25,6 +43,9 @@ impl SegmenterConfig {
         Self {
             addressing_mode,
             max_frame_data_len: 64,
+            padding: None,
+            n_as: Duration::from_millis(1_000),
+            n_bs: Duration::from_millis(1_000),
         }
     }
 }
@@ -34,6 +55,7 @@ impl SegmenterConfig {
 // region: SegmenterState
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 enum SegmenterState {
     Idle,
 
@@ -57,6 +79,7 @@ enum SegmenterState {
 
 /// Outcome of calling [`Segmenter::next_frame`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SegmentResult {
     /// Raw PCI bytes written into `out_buf` - `len` bytes are valid.
     ///
@@ -70,6 +93,10 @@ pub enum SegmentResult {
     /// Waiting for flow control - call [`Segmenter::handle_flow_control`]
     /// before calling [`Segmenter::next_frame`] again.
     WaitForFlowControl,
+
+    /// The receiver's STmin has not yet passed. Only [`Segmenter::next_frame_at`] returns this.
+    /// Call it again at `ready_at` or later.
+    WaitForSeparation { ready_at: Instant },
 }
 
 // endregion: SegmentResult
@@ -84,12 +111,41 @@ pub enum SegmentResult {
 /// `handle_flow_control` similarly expects raw PCI bytes - the caller strips
 /// the addressing prefix byte before passing to this function.
 ///
-/// `st_min` from received FC frames is stored but not enforced - the caller
-/// is responsible for honouring the inter-frame delay on bare metal targets.
+/// `next_frame` and `handle_flow_control` take no clock, so they neither enforce the receiver's
+/// STmin nor run timers: the caller honours the inter-frame delay. The `_at` variants
+/// ([`Self::next_frame_at`], [`Self::handle_flow_control_at`], [`Self::frame_confirmed`],
+/// [`Self::poll_timeout`]) take the current `Instant` and enforce STmin and the N_As and N_Bs
+/// timers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Segmenter<const ISOTP_MAX_FRAME: usize> {
     config: SegmenterConfig,
     payload: heapless::Vec<u8, ISOTP_MAX_FRAME>,
     state: SegmenterState,
+    timing: SegmenterTiming,
+}
+
+/// Deadlines used by the `_at` methods.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+struct SegmenterTiming {
+    /// N_As: the last frame must be confirmed by then.
+    tx_deadline: Option<Instant>,
+    /// N_Bs: flow control must have arrived by then.
+    fc_deadline: Option<Instant>,
+    /// STmin: the next consecutive frame may not go out before this.
+    next_cf_at: Option<Instant>,
+}
+
+/// Decodes an STmin byte. 0x00 to 0x7F is milliseconds and 0xF1 to 0xF9 is 100 to 900
+/// microseconds. Reserved values are read as the longest legal value, 127 ms, as ISO 15765-2
+/// tells a sender to do.
+fn st_min_duration(raw: u8) -> Duration {
+    match raw {
+        0x00..=0x7F => Duration::from_millis(u64::from(raw)),
+        0xF1..=0xF9 => Duration::from_micros(u64::from(raw - 0xF0) * 100),
+        _ => Duration::from_millis(127),
+    }
 }
 
 impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
@@ -98,6 +154,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
             config,
             payload: heapless::Vec::new(),
             state: SegmenterState::Idle,
+            timing: SegmenterTiming::default(),
         }
     }
 
@@ -134,6 +191,120 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
     pub fn reset(&mut self) {
         self.payload.clear();
         self.state = SegmenterState::Idle;
+        self.timing = SegmenterTiming::default();
+    }
+
+    /// Fails with `TimeoutNAs` or `TimeoutNBs` when a deadline has passed, and ends the session.
+    ///
+    /// Expiry is `now >= deadline`.
+    pub fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
+        if self.timing.tx_deadline.is_some_and(|d| now >= d) {
+            self.reset();
+            return Err(IsoTpError::TimeoutNAs);
+        }
+        if self.timing.fc_deadline.is_some_and(|d| now >= d) {
+            self.reset();
+            return Err(IsoTpError::TimeoutNBs);
+        }
+        Ok(())
+    }
+
+    /// Reports that the bus confirmed the last frame, which stops the N_As timer. While a flow
+    /// control is awaited, N_Bs starts from this moment.
+    pub fn frame_confirmed(&mut self, now: Instant) {
+        self.timing.tx_deadline = None;
+        if self.timing.fc_deadline.is_some() {
+            self.timing.fc_deadline = Some(now + self.config.n_bs);
+        }
+    }
+
+    /// Like [`Self::handle_flow_control`], and restarts or stops the N_Bs timer. A WAIT flow
+    /// control restarts it. Clear to send stops it and takes the STmin from the frame.
+    pub fn handle_flow_control_at(
+        &mut self,
+        pci_bytes: &[u8],
+        now: Instant,
+    ) -> Result<(), IsoTpError> {
+        self.poll_timeout(now)?;
+        self.handle_flow_control(pci_bytes)?;
+        match self.state {
+            SegmenterState::WaitingForFlowControl { .. } => {
+                self.timing.fc_deadline = Some(now + self.config.n_bs);
+            }
+            _ => {
+                self.timing.fc_deadline = None;
+                // STmin spaces consecutive frames from each other. The first one after a flow
+                // control may go at once.
+                // shortcut: ISO 15765-2 may also space the first one from the flow control.
+                self.timing.next_cf_at = None;
+            }
+        }
+        Ok(())
+    }
+
+    /// Like [`Self::next_frame`], with the clock: it enforces the N_As and N_Bs timeouts and
+    /// the receiver's STmin.
+    ///
+    /// Call [`Self::frame_confirmed`] when the bus confirms each frame, or N_As expires.
+    pub fn next_frame_at(
+        &mut self,
+        out_buf: &mut [u8],
+        now: Instant,
+    ) -> Result<SegmentResult, IsoTpError> {
+        self.poll_timeout(now)?;
+
+        if let (SegmenterState::Sending { .. }, Some(ready_at)) =
+            (&self.state, self.timing.next_cf_at)
+            && now < ready_at
+        {
+            return Ok(SegmentResult::WaitForSeparation { ready_at });
+        }
+
+        let st_min = match self.state {
+            SegmenterState::Sending { st_min, .. } => st_min,
+            _ => 0,
+        };
+
+        let result = self.next_frame(out_buf)?;
+        if matches!(result, SegmentResult::Frame { .. }) {
+            self.timing.tx_deadline = Some(now + self.config.n_as);
+            match self.state {
+                SegmenterState::WaitingForFlowControl { .. } => {
+                    self.timing.fc_deadline = Some(now + self.config.n_bs);
+                    self.timing.next_cf_at = None;
+                }
+                SegmenterState::Sending { .. } => {
+                    self.timing.next_cf_at = Some(now + st_min_duration(st_min));
+                }
+                SegmenterState::Idle => {
+                    self.timing.fc_deadline = None;
+                    self.timing.next_cf_at = None;
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    /// Pads a frame of `len` bytes with the configured padding byte up to the full frame
+    /// length, and returns the new length. A frame already that long is returned unchanged.
+    fn pad(&self, out_buf: &mut [u8], len: usize) -> Result<usize, IsoTpError> {
+        let Some(byte) = self.config.padding else {
+            return Ok(len);
+        };
+        let target = self
+            .config
+            .max_frame_data_len
+            .saturating_sub(self.config.addressing_mode.pci_offset());
+        if len >= target {
+            return Ok(len);
+        }
+        let Some(tail) = out_buf.get_mut(len..target) else {
+            return Err(IsoTpError::FrameTooShort {
+                actual: out_buf.len(),
+            });
+        };
+        tail.fill(byte);
+        Ok(target)
     }
 
     /// Handles an incoming flow control frame from the receiver.
@@ -221,7 +392,9 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
 
                     self.state = SegmenterState::Idle;
 
-                    return Ok(SegmentResult::Frame { len: end });
+                    return Ok(SegmentResult::Frame {
+                        len: self.pad(out_buf, end)?,
+                    });
                 }
 
                 // endregion: Single frame
@@ -280,7 +453,9 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
 
                 if new_sent >= total {
                     self.state = SegmenterState::Idle;
-                    return Ok(SegmentResult::Frame { len: end });
+                    return Ok(SegmentResult::Frame {
+                        len: self.pad(out_buf, end)?,
+                    });
                 }
 
                 let new_block = if block_remaining == 0 {

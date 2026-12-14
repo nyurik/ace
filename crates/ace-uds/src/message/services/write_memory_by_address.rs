@@ -2,6 +2,7 @@ use crate::UdsError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WriteMemoryByAddressRequest<'a> {
     pub address_and_length_format_identifier: u8,
@@ -17,6 +18,7 @@ pub struct WriteMemoryByAddressRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WriteMemoryByAddressResponse<'a> {
     pub address_and_length_format_identifier: u8,

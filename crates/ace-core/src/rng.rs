@@ -11,7 +11,7 @@
 ///
 /// Implementations used for simulation must be seeded and reproducible: the same
 /// seed must produce the same sequence of values, which is what makes runs
-/// replayable. Implementations used to generate security material must instead be
+/// re-playable. Implementations used to generate security material must instead be
 /// backed by a suitable entropy source — a reproducible generator is never
 /// appropriate there.
 pub trait Rng {

@@ -1,6 +1,6 @@
 [package]
 name = "ace-proto"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Samuel Preston <samp.reston@outlook.com>"]
@@ -14,8 +14,10 @@ categories = ["development-tools", "network-programming", "automotive"]
 [features]
 default = []
 alloc = ["ace-core/alloc"]
-std = ["alloc", "heapless/defmt", "ace-core/std"]
+std = ["alloc", "ace-core/std"]
+defmt = ["dep:defmt", "heapless/defmt", "ace-core/defmt"]
 
 [dependencies]
 ace-core = { workspace = true }
 heapless = { workspace = true }
+defmt = { workspace = true, optional = true }

@@ -182,7 +182,7 @@ impl<'a> UdsFrameExt<'a> for UdsFrame<'a> {
 
     fn payload(&self) -> &[u8] {
         match self.service_identifier() {
-            Some(_) => &self.as_bytes()[MIN_FRAME_LEN..],
+            Some(_) => self.as_bytes().get(MIN_FRAME_LEN..).unwrap_or(&[]),
             None => self.as_bytes(),
         }
     }
@@ -294,7 +294,7 @@ impl<'a> UdsFrameExt<'a> for UdsFrameMut<'a> {
 
     fn payload(&self) -> &[u8] {
         match self.service_identifier() {
-            Some(_) => &self.as_bytes()[MIN_FRAME_LEN..],
+            Some(_) => self.as_bytes().get(MIN_FRAME_LEN..).unwrap_or(&[]),
             None => self.as_bytes(),
         }
     }

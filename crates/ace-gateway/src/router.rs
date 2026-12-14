@@ -12,6 +12,7 @@ use ace_core::Vec;
 /// and DoIP source/target addresses. When the ISO-TP node delivers a response, the gateway looks
 /// up the pending route to know where to send the DoIP response.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct PendingRoute {
     /// DoIP logical address of the tester that sent the request.
     pub tester_address: u16,
@@ -34,6 +35,7 @@ pub struct PendingRoute {
 ///
 /// `N` - max concurrent pending routes (matches max tester connections).
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct PendingRouteTable<const MAX_PENDING: usize> {
     entries: Vec<PendingRoute, MAX_PENDING>,
 }

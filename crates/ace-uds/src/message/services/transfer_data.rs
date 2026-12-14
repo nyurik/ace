@@ -2,6 +2,7 @@ use crate::UdsError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TransferDataRequest<'a> {
     pub block_sequence_counter: u8,
@@ -9,6 +10,7 @@ pub struct TransferDataRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TransferDataResponse<'a> {
     pub block_sequence_counter: u8,

@@ -186,7 +186,9 @@ pub fn default_server<
         .with_service(ServiceConfig::new(0x3E, &[0x01, 0x02, 0x03]))
         .with_service(ServiceConfig::new(0x34, &[0x02]))
         .with_did(DidConfig::read_only(0xF190, &[0x01, 0x02, 0x03]))
-        .with_did(DidConfig::read_only(0xF290, &[0x01, 0x02, 0x03]))
+        .with_did(
+            DidConfig::read_only(0xF290, &[0x01, 0x02, 0x03]).periodic(Duration::from_millis(50)),
+        )
         .with_did(DidConfig::read_only(0xF101, &[0x02, 0x03]))
         .with_did(DidConfig::read_write(0xF120, &[0x02, 0x03], &[0x03]).secured(1))
         .with_security_level(SecurityLevelConfig {

@@ -2,12 +2,14 @@ use crate::UdsError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TesterPresentRequest {
     pub zero_sub_function: ZeroSubFunction,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TesterPresentResponse {
     pub zero_sub_function: ZeroSubFunction,
@@ -15,6 +17,7 @@ pub struct TesterPresentResponse {
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum ZeroSubFunction {
     #[frame(id = 0x00)]

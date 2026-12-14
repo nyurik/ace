@@ -19,7 +19,7 @@ crate and depend on the individual `ace-*` crates directly instead (see
 
 ```toml
 [dependencies]
-ace-api = "0.6.0"
+ace-api = "0.7.0"
 ```
 
 That's it - no `[features]` section required. `alloc` is on by default, so
@@ -58,7 +58,7 @@ targeting a constrained environment):
 
 ```toml
 [dependencies]
-ace-api = { version = "0.6.0", default-features = false }
+ace-api = { version = "0.7.0", default-features = false }
 ```
 
 ## Crates in this workspace
@@ -90,8 +90,8 @@ false`:
 
 ```toml
 [dependencies]
-ace-core = { version = "0.6.0", default-features = false }
-ace-uds  = { version = "0.6.0", default-features = false }
+ace-core = { version = "0.7.0", default-features = false }
+ace-uds  = { version = "0.7.0", default-features = false }
 ```
 
 In this mode, bounded collections are backed by `heapless::Vec`, with

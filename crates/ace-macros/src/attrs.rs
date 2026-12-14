@@ -12,7 +12,7 @@ use syn::{
 pub struct ContainerAttrs {
     /// Error type for the generated impl. Must implement `Into<CodecError>`.
     ///
-    /// ```ignore
+    /// ```text
     /// #[frame(error = "UdsError")]
     /// ```
     pub error: syn::Path,
@@ -51,7 +51,7 @@ pub struct FieldAttrs {
     /// Must be the last field in the struct.
     /// Mutually exclusive with `length`.
     ///
-    /// ```ignore
+    /// ```text
     /// #[frame(read_all)]
     /// pub dtc_setting_control_option_record: Option<&'a [u8]>,
     /// ```
@@ -63,7 +63,7 @@ pub struct FieldAttrs {
     /// May only reference fields declared before this one.
     /// Mutually exclusive with `read_all`.
     ///
-    /// ```ignore
+    /// ```text
     /// #[frame(length = "(address_and_length_format_identifier & 0x0F) as usize")]
     /// pub memory_address: &'a [u8],
     /// ```
@@ -117,7 +117,7 @@ pub struct VariantAttrs {
     /// Used in decode as a match guard and in encode to write the
     /// discriminant byte before the inner type.
     ///
-    /// ```ignore
+    /// ```text
     /// #[frame(id = "0x01")]
     /// On,
     /// ```
@@ -129,7 +129,7 @@ pub struct VariantAttrs {
     /// is passed directly as the inner value on decode, and written
     /// directly on encode.
     ///
-    /// ```ignore
+    /// ```text
     /// #[frame(id_pat = "0x80..=0xFF")]
     /// Reserved(u8),
     /// ```

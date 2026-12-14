@@ -8,6 +8,7 @@ use crate::{
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipMessage<'a> {
     pub header: DoipHeader,
     pub payload: Payload<'a>,
@@ -31,6 +32,21 @@ impl<'a> FrameRead<'a> for DoipMessage<'a> {
         })?;
 
         let header = DoipHeader::decode(buf)?;
+
+        // The same inverse-version rule `validate_header` enforces.
+        // shortcut: the declared payload length is not checked here, because a cursor can
+        // hold bytes after this message. Upgrade to a length check when this decoder reads
+        // framed input; until then, framed input goes through `decode_frame`.
+        let version = header.protocol_version as u8;
+        if header.inverse_protocol_version != !version {
+            return Err(DoipError::Validation(
+                DoipValidationError::InvalidInverseProtocolVersion {
+                    version: header.protocol_version,
+                    inverse: header.inverse_protocol_version,
+                },
+            ));
+        }
+
         let payload = Payload::decode(payload_type, buf)?;
 
         Ok(Self { header, payload })

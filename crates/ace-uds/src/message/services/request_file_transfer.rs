@@ -3,6 +3,7 @@ use ace_core::{FrameRead, take_n};
 use ace_macros::{FrameCodec, FrameWrite};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum RequestFileTransferRequest<'a> {
     #[frame(id = 0x01)]
@@ -18,6 +19,7 @@ pub enum RequestFileTransferRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct AddFileRequest<'a> {
     pub file_path_and_name_length: [u8; 2],
@@ -56,6 +58,7 @@ impl<'a> FrameRead<'a> for AddFileRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DeleteFileRequest<'a> {
     pub file_path_and_name_length: [u8; 2],
@@ -79,6 +82,7 @@ impl<'a> FrameRead<'a> for DeleteFileRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReplaceFileRequest<'a> {
     pub file_path_and_name_length: [u8; 2],
@@ -117,6 +121,7 @@ impl<'a> FrameRead<'a> for ReplaceFileRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadFileRequest<'a> {
     pub file_path_and_name_length: [u8; 2],
@@ -144,6 +149,7 @@ impl<'a> FrameRead<'a> for ReadFileRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDirRequest<'a> {
     pub file_path_and_name_length: [u8; 2],
@@ -167,6 +173,7 @@ impl<'a> FrameRead<'a> for ReadDirRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum RequestFileTransferResponse<'a> {
     #[frame(id = 0x01)]
@@ -182,6 +189,7 @@ pub enum RequestFileTransferResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct AddFileResponse<'a> {
     pub length_format_identifier: u8,
@@ -208,10 +216,12 @@ impl<'a> FrameRead<'a> for AddFileResponse<'a> {
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DeleteFileResponse {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReplaceFileResponse<'a> {
     pub length_format_identifier: u8,
@@ -239,6 +249,7 @@ impl<'a> FrameRead<'a> for ReplaceFileResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadFileResponse<'a> {
     pub length_format_identifier: u8,         // TODO: Evaluate this
@@ -278,6 +289,7 @@ impl<'a> FrameRead<'a> for ReadFileResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDirResponse<'a> {
     pub length_format_identifier: u8,
@@ -313,6 +325,7 @@ impl<'a> FrameRead<'a> for ReadDirResponse<'a> {
 
 #[repr(u8)]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum ModeOfOperation {
     #[frame(id = 0x01)]

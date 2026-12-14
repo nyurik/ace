@@ -3,6 +3,7 @@
 use heapless::format;
 
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum UdsError {
     Codec(ace_core::CodecError),
     NegativeResponse(u8),
@@ -68,6 +69,7 @@ impl From<UdsError> for ace_core::CodecError {
 // region: ValidationError
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ValidationError {
     InvalidEventType(u8),
     UnsupportedService(u8),

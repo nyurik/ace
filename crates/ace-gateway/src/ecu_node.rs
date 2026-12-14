@@ -34,6 +34,7 @@ use ace_server::{
 
 /// What a frame arriving on the CAN segment means to an ECU node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 enum CanArrival {
     /// A request addressed to this node alone.
     PhysicalRequest,
@@ -48,6 +49,7 @@ enum CanArrival {
 // region: EcuNodeError
 
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum EcuNodeError<SE: NrcError> {
     IsoTp(ace_can::IsoTpError),
     CanOutboxFull,
@@ -66,6 +68,7 @@ pub enum EcuNodeError<SE: NrcError> {
 /// gateway, reassembles them into UDS requests, processes them with
 /// `UdsServer`, then segments the responses back into ISO-TP CAN frames
 /// for the gateway to pick up and wrap in DoIP.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct EcuNode<
     const UDS_MAX_FRAME: usize,
     const UDS_MAX_OUTBOX: usize,
@@ -435,7 +438,9 @@ where
                 SegmentResult::Complete => break,
                 // Waiting for FC from gateway resp_reassembler - stop here.
                 // FC arrives via handle_can_frame next tick.
-                SegmentResult::WaitForFlowControl => break,
+                SegmentResult::WaitForFlowControl | SegmentResult::WaitForSeparation { .. } => {
+                    break;
+                }
                 SegmentResult::Frame { len } => {
                     let mut frame: Vec<u8, CAN_MAX_FRAME> = Vec::new();
                     frame

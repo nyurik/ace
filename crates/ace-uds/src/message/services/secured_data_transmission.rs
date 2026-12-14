@@ -4,6 +4,7 @@ use crate::message::{FrameRead, FrameWrite};
 use ace_macros::{FrameCodec, FrameWrite};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct SecuredDataTransmissionRequest<'a> {
     pub administrative_parameter: [u8; 2],
@@ -56,6 +57,7 @@ impl<'a> FrameRead<'a> for SecuredDataTransmissionRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SecuredDataTransmissionResponse<'a> {
     PositiveInternalMessageResponse(PositiveInternalMessageResponse<'a>),
     NegativeInternalMessageResponse(NegativeInternalMessageResponse<'a>),
@@ -97,6 +99,7 @@ impl FrameWrite for SecuredDataTransmissionResponse<'_> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct PositiveInternalMessageResponse<'a> {
     pub administrative_parameter: [u8; 2],
@@ -149,6 +152,7 @@ impl<'a> FrameRead<'a> for PositiveInternalMessageResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct NegativeInternalMessageResponse<'a> {
     pub administrative_parameter: [u8; 2],

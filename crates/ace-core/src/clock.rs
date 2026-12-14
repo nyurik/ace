@@ -13,6 +13,7 @@
 /// are meaningful. On simulation targets the epoch is the start of the
 /// simulation. On real targets it is typically system boot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Instant(u64);
 
 impl Instant {
@@ -40,6 +41,7 @@ impl Instant {
 
 /// A span of time in microseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Duration(u64);
 
 impl Duration {
@@ -50,14 +52,16 @@ impl Duration {
         Self(us)
     }
 
+    /// Saturates at the largest representable duration instead of overflowing.
     #[inline]
     pub const fn from_millis(ms: u64) -> Self {
-        Self(ms * 1_000)
+        Self(ms.saturating_mul(1_000))
     }
 
+    /// Saturates at the largest representable duration instead of overflowing.
     #[inline]
     pub fn from_secs(s: u64) -> Self {
-        Self(s * 1_000_000)
+        Self(s.saturating_mul(1_000_000))
     }
 
     #[inline]
@@ -79,7 +83,7 @@ impl Duration {
 impl core::ops::Add<Duration> for Instant {
     type Output = Instant;
     fn add(self, rhs: Duration) -> Self::Output {
-        Instant(self.0 + rhs.0)
+        Instant(self.0.saturating_add(rhs.0))
     }
 }
 
@@ -105,3 +109,22 @@ pub trait Clock {
 }
 
 // endregion: Clock Trait
+
+#[cfg(test)]
+mod tests {
+    use super::{Duration, Instant};
+
+    #[test]
+    fn duration_constructors_saturate_instead_of_overflowing() {
+        assert_eq!(Duration::from_millis(5).as_micros(), 5_000);
+        assert_eq!(Duration::from_millis(u64::MAX).as_micros(), u64::MAX);
+        assert_eq!(Duration::from_secs(u64::MAX).as_micros(), u64::MAX);
+    }
+
+    #[test]
+    fn instant_plus_duration_saturates_instead_of_overflowing() {
+        let near_end = Instant::from_micros(u64::MAX - 1);
+
+        assert_eq!((near_end + Duration::from_micros(10)).as_micros(), u64::MAX);
+    }
+}

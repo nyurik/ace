@@ -2,6 +2,7 @@ use crate::UdsError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RoutineControlRequest<'a> {
     pub routine_control_type: RoutineControlType,
@@ -10,6 +11,7 @@ pub struct RoutineControlRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RoutineControlResponse<'a> {
     pub routine_control_type: RoutineControlType,
@@ -20,6 +22,7 @@ pub struct RoutineControlResponse<'a> {
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum RoutineControlType {
     #[frame(id = 0x01)]

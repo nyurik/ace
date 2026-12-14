@@ -67,7 +67,7 @@ use these terms are in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 |---|---|
 | MSRV | Rust **1.88** (validated against the real dependency graph, not the edition floor). |
 | Edition | 2024 |
-| Workspace version | **0.6.0** (shared across all crates) |
+| Workspace version | **0.7.0** (shared across all crates) |
 | Published baseline | **0.5.5** on crates.io (the `cargo-semver-checks` baseline) |
 | Embedded target | `thumbv7em-none-eabihf`, `--no-default-features` |
 | Canonical check | `sh ci/verify-matrix.sh` |

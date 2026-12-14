@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "ace-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-can",
  "ace-client",
@@ -20,41 +20,45 @@ dependencies = [
 
 [[package]]
 name = "ace-can"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
  "ace-proto",
+ "defmt",
  "heapless",
  "proptest",
 ]
 
 [[package]]
 name = "ace-client"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
  "ace-proto",
  "ace-server",
  "ace-uds",
+ "defmt",
 ]
 
 [[package]]
 name = "ace-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "bytes",
+ "defmt",
  "heapless",
 ]
 
 [[package]]
 name = "ace-doip"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
  "ace-macros",
  "ace-proto",
  "ace-uds",
  "bytes",
+ "defmt",
  "derive_more",
  "heapless",
  "proptest",
@@ -64,7 +68,7 @@ dependencies = [
 
 [[package]]
 name = "ace-gateway"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-can",
  "ace-client",
@@ -73,12 +77,13 @@ dependencies = [
  "ace-macros",
  "ace-proto",
  "ace-server",
+ "defmt",
  "heapless",
 ]
 
 [[package]]
 name = "ace-macros"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
  "bytes",
@@ -86,37 +91,39 @@ dependencies = [
  "heapless",
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
  "trybuild",
 ]
 
 [[package]]
 name = "ace-proto"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
+ "defmt",
  "heapless",
 ]
 
 [[package]]
 name = "ace-server"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
  "ace-proto",
  "ace-uds",
+ "defmt",
 ]
 
 [[package]]
 name = "ace-sim"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
 ]
 
 [[package]]
 name = "ace-tests"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-can",
  "ace-client",
@@ -131,19 +138,20 @@ dependencies = [
 
 [[package]]
 name = "ace-transport"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-api",
 ]
 
 [[package]]
 name = "ace-uds"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ace-core",
  "ace-macros",
  "ace-proto",
  "bytes",
+ "defmt",
  "heapless",
  "proptest",
  "serde",
@@ -235,7 +243,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "strsim",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -246,14 +254,14 @@ checksum = "ac3984ec7bd6cfa798e62b4a642426a5be0e68f9401cfc2a01e3fa9ea2fcdb8d"
 dependencies = [
  "darling_core",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
 name = "defmt"
-version = "1.0.1"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "548d977b6da32fa1d1fda2876453da1e7df63ad0304c8b3dae4dbe7b96f39b78"
+checksum = "e4a0795ac740cb54d7b3775c9c17345f6aaecf884c01733b39d6017738e0e3e1"
 dependencies = [
  "bitflags 1.3.2",
  "defmt-macros",
@@ -261,22 +269,21 @@ dependencies = [
 
 [[package]]
 name = "defmt-macros"
-version = "1.0.1"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d4fc12a85bcf441cfe44344c4b72d58493178ce635338a3f3b78943aceb258e"
+checksum = "840bb056bd99c495c9188198a258ab787c79f306d864db3e6e8451442d6d8366"
 dependencies = [
  "defmt-parser",
- "proc-macro-error2",
  "proc-macro2",
  "quote",
- "syn",
+ "syn 3.0.9",
 ]
 
 [[package]]
 name = "defmt-parser"
-version = "1.0.0"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10d60334b3b2e7c9d91ef8150abfb6fa4c1c39ebbcf4a81c2e346aad939fee3e"
+checksum = "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0"
 dependencies = [
  "thiserror",
 ]
@@ -300,7 +307,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "rustc_version",
- "syn",
+ "syn 2.0.117",
  "unicode-xid",
 ]
 
@@ -519,29 +526,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
 dependencies = [
  "proc-macro2",
- "syn",
-]
-
-[[package]]
-name = "proc-macro-error-attr2"
-version = "2.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96de42df36bb9bba5542fe9f1a054b8cc87e172759a1868aa05c1f3acc89dfc5"
-dependencies = [
- "proc-macro2",
- "quote",
-]
-
-[[package]]
-name = "proc-macro-error2"
-version = "2.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11ec05c52be0a07b08061f7dd003e7d7092e0472bc731b4af7bb1ef876109802"
-dependencies = [
- "proc-macro-error-attr2",
- "proc-macro2",
- "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -710,7 +695,7 @@ checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -752,6 +737,17 @@ name = "syn"
 version = "2.0.117"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e665b8803e7b1d2a727f4023456bbbbe74da67099c585258af0ad9c5013b9b99"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
+]
+
+[[package]]
+name = "syn"
+version = "3.0.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -803,7 +799,7 @@ checksum = "ebc4ee7f67670e9b64d05fa4253e753e016c6c95ff35b89b7941d6b856dec1d5"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -1027,7 +1023,7 @@ dependencies = [
  "heck",
  "indexmap",
  "prettyplease",
- "syn",
+ "syn 2.0.117",
  "wasm-metadata",
  "wit-bindgen-core",
  "wit-component",
@@ -1043,7 +1039,7 @@ dependencies = [
  "prettyplease",
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
  "wit-bindgen-core",
  "wit-bindgen-rust",
 ]
@@ -1102,7 +1098,7 @@ checksum = "f65c489a7071a749c849713807783f70672b28094011623e200cb86dcb835953"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.117",
 ]
 
 [[package]]

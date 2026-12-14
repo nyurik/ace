@@ -2,6 +2,7 @@ use crate::UdsError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum AuthenticationRequest<'a> {
     #[frame(id = 0x00)]
@@ -27,10 +28,12 @@ pub enum AuthenticationRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DeAuthenticateRequest {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyCertificateUnidirectionalRequest<'a> {
     pub communication_configuration: u8,
@@ -43,6 +46,7 @@ pub struct VerifyCertificateUnidirectionalRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyCertificateBidirectionalRequest<'a> {
     pub communication_configuration: u8,
@@ -55,6 +59,7 @@ pub struct VerifyCertificateBidirectionalRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ProofOfOwnershipRequest<'a> {
     pub length_of_proof_of_ownership_client: u16,
@@ -66,6 +71,7 @@ pub struct ProofOfOwnershipRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TransmitCertificateRequest<'a> {
     pub certificate_evaluation_id: u16,
@@ -75,6 +81,7 @@ pub struct TransmitCertificateRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestChallengeForAuthenticationRequest {
     pub communication_configuration: u8,
@@ -82,6 +89,7 @@ pub struct RequestChallengeForAuthenticationRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyProofOfOwnershipUnidirectionalRequest<'a> {
     pub algorithm_indicator: [u8; 16],
@@ -97,6 +105,7 @@ pub struct VerifyProofOfOwnershipUnidirectionalRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyProofOfOwnershipBidirectionalRequest<'a> {
     pub algorithm_indicator: [u8; 16],
@@ -112,5 +121,6 @@ pub struct VerifyProofOfOwnershipBidirectionalRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct AuthenticationConfigurationRequest {}

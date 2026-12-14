@@ -19,6 +19,7 @@ use crate::clock::Instant;
 /// Maps to a CAN ID, DoIP logical address, or any other addressing scheme depending on the
 /// protocol layer in use.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct NodeAddress(pub u32);
 
 // endregion: Address
@@ -29,6 +30,7 @@ pub struct NodeAddress(pub u32);
 ///
 /// Used by low-level runtime implementers working directly with frames.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct RawMessage<const MAX_DATA: usize> {
     pub src: NodeAddress,
     pub dst: NodeAddress,
@@ -56,6 +58,7 @@ pub struct RawMessage<const MAX_DATA: usize> {
 /// caller's clock at the moment the node is run, not a property of the frame, and
 /// keeping it a separate argument matches [`crate::node::DiagnosticNode::tick`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct InboundFrame<'a> {
     /// Who sent it.
     pub src: NodeAddress,
@@ -96,6 +99,7 @@ impl<const MAX_DATA: usize> RawMessage<MAX_DATA> {
 /// reports the same set. A simulated bus produces them from its fault injector; a
 /// real socket produces them from the network. Consumers must not distinguish.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum LinkEvent {
     /// A connection request from `from` to `to` was accepted.
     ConnectionEstablished { from: NodeAddress, to: NodeAddress },

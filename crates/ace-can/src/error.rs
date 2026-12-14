@@ -1,6 +1,7 @@
 // region: CanError
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum CanError {
     /// The CAN ID value exceeds the valid range for its type.
     /// Standard: 0x000–0x7FF, Extended: 0x00000000–0x1FFFFFFF.
@@ -27,7 +28,8 @@ impl From<ace_core::CodecError> for CanError {
 
 // region: IsoTpError
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum IsoTpError {
     /// A consecutive frame arrived with an unexpected sequence number.
     /// Indicates a lost or reordered frame.
@@ -55,6 +57,12 @@ pub enum IsoTpError {
     Can(CanError),
     /// The PCI bytes upper nibble does not match any known ISO-TP frame type.
     UnknownFrameType(u8),
+    /// N_As: the sender's frame was not confirmed on the bus in time.
+    TimeoutNAs,
+    /// N_Bs: no flow control arrived after the first frame or the end of a block.
+    TimeoutNBs,
+    /// N_Cr: the next consecutive frame did not arrive in time.
+    TimeoutNCr,
 }
 
 impl From<CanError> for IsoTpError {

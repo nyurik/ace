@@ -19,7 +19,7 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
-use core::ops::{Deref, DerefMut, RangeBounds};
+use core::ops::{Bound, Deref, DerefMut, RangeBounds};
 
 /// The collection was at, or would exceed, its capacity.
 ///
@@ -27,6 +27,7 @@ use core::ops::{Deref, DerefMut, RangeBounds};
 /// what failed without consulting the signature. [`Vec::push`] instead returns the
 /// rejected item, which carries strictly more information.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct CapacityError;
 
 impl core::fmt::Display for CapacityError {
@@ -37,6 +38,7 @@ impl core::fmt::Display for CapacityError {
 
 /// A collection bounded to `N` items in every configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Vec<T, const N: usize> {
     #[cfg(not(feature = "alloc"))]
     inner: heapless::Vec<T, N>,
@@ -92,6 +94,14 @@ impl<T, const N: usize> Vec<T, N> {
         self.inner.remove(index)
     }
 
+    /// Removes and returns the item at `index`, shifting later items left.
+    ///
+    /// Returns `None`, and leaves the collection unchanged, if `index` is out of bounds.
+    /// Unlike [`Vec::remove`], this never panics.
+    pub fn try_remove(&mut self, index: usize) -> Option<T> {
+        (index < self.inner.len()).then(|| self.inner.remove(index))
+    }
+
     /// Removes all items.
     pub fn clear(&mut self) {
         self.inner.clear();
@@ -111,6 +121,31 @@ impl<T, const N: usize> Vec<T, N> {
         R: RangeBounds<usize>,
     {
         self.inner.drain(range)
+    }
+
+    /// Removes the items in `range` and yields them.
+    ///
+    /// Returns `None`, and leaves the collection unchanged, if `range` is reversed or runs past
+    /// the end. Unlike [`Vec::drain`], this never panics.
+    pub fn try_drain<R>(&mut self, range: R) -> Option<impl Iterator<Item = T> + '_>
+    where
+        R: RangeBounds<usize>,
+    {
+        let len = self.inner.len();
+        let start = match range.start_bound() {
+            Bound::Included(&s) => s,
+            Bound::Excluded(&s) => s.checked_add(1)?,
+            Bound::Unbounded => 0,
+        };
+        let end = match range.end_bound() {
+            Bound::Included(&e) => e.checked_add(1)?,
+            Bound::Excluded(&e) => e,
+            Bound::Unbounded => len,
+        };
+        if start > end || end > len {
+            return None;
+        }
+        Some(self.inner.drain(start..end))
     }
 
     /// Borrows the contents as a slice.
@@ -241,6 +276,7 @@ impl<'a, T, const N: usize> IntoIterator for &'a mut Vec<T, N> {
 #[cfg(test)]
 mod tests {
     use super::{CapacityError, Vec};
+    use core::ops::Bound;
 
     #[test]
     fn push_rejects_at_capacity_and_returns_the_item() {
@@ -308,6 +344,34 @@ mod tests {
         assert_eq!(v[2], 30);
         assert!(v.contains(&20));
         assert_eq!(v.iter().sum::<u8>(), 60);
+    }
+
+    #[test]
+    fn try_remove_out_of_bounds_returns_none_and_keeps_items() {
+        let mut v: Vec<u8, 4> = Vec::new();
+        v.extend_from_slice(&[1, 2, 3]).unwrap();
+
+        assert_eq!(v.try_remove(3), None);
+        assert_eq!(v.as_slice(), &[1, 2, 3]);
+
+        assert_eq!(v.try_remove(1), Some(2));
+        assert_eq!(v.as_slice(), &[1, 3]);
+    }
+
+    #[test]
+    fn try_drain_bad_range_returns_none_and_keeps_items() {
+        let mut v: Vec<u8, 4> = Vec::new();
+        v.extend_from_slice(&[1, 2, 3]).unwrap();
+
+        assert!(v.try_drain(2..5).is_none(), "end past the length");
+        let reversed = (Bound::Included(2), Bound::Excluded(1));
+        assert!(v.try_drain(reversed).is_none(), "reversed range");
+        assert!(v.try_drain(..=3).is_none(), "inclusive end past the length");
+        assert_eq!(v.as_slice(), &[1, 2, 3], "collection left unchanged");
+
+        let tail: heapless::Vec<u8, 4> = v.try_drain(1..).unwrap().collect();
+        assert_eq!(tail.as_slice(), &[2, 3]);
+        assert_eq!(v.as_slice(), &[1]);
     }
 
     #[test]

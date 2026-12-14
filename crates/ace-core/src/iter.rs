@@ -50,7 +50,7 @@ use crate::{
 ///         let memory_address_length = (address_and_length_format_identifier & 0x0F) as usize;
 ///         let memory_size_length    = (address_and_length_format_identifier >> 4)   as usize;
 ///         let stride = memory_address_length + memory_size_length;
-///         let data_len = (buf.len() / stride) * stride;
+///         let data_len = buf.len().checked_div(stride).unwrap_or(0) * stride;
 ///         let memory_data = FrameIter::new(&buf[..data_len]);
 ///         *buf = &buf[data_len..];
 ///         Ok(Self { address_and_length_format_identifier, memory_data })
@@ -58,6 +58,7 @@ use crate::{
 /// }
 /// ```
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct FrameIter<'a, T> {
     buf: &'a [u8],
     _marker: PhantomData<T>,
@@ -76,7 +77,7 @@ impl<'a, T> FrameIter<'a, T> {
         }
     }
 
-    /// Returns the number of undecoded bytes remaining.
+    /// Returns the number of encoded bytes remaining.
     #[inline]
     #[must_use]
     pub fn remaining(&self) -> usize {
@@ -90,7 +91,7 @@ impl<'a, T> FrameIter<'a, T> {
         self.buf.is_empty()
     }
 
-    /// Returns the raw undecoded bytes.
+    /// Returns the raw encoded bytes.
     #[inline]
     #[must_use]
     pub fn as_slice(&self) -> &'a [u8] {

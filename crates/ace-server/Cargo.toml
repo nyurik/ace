@@ -1,6 +1,6 @@
 [package]
 name = "ace-server"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Samuel Preston <samp.reston@outlook.com>"]
@@ -15,8 +15,10 @@ categories = ["development-tools", "network-programming", "automotive"]
 default = []
 alloc = ["ace-core/alloc", "ace-uds/alloc"]
 std = ["alloc", "ace-core/std", "ace-uds/std"]
+defmt = ["dep:defmt", "ace-core/defmt", "ace-uds/defmt", "ace-proto/defmt"]
 
 [dependencies]
 ace-core = { workspace = true }
 ace-uds = { workspace = true }
 ace-proto = { workspace = true }
+defmt = { workspace = true, optional = true }

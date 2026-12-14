@@ -43,7 +43,14 @@ pub fn decode_frame(buf: &[u8], limits: &FrameLimits) -> DecodeOutcome {
         });
     }
 
-    let total_len = DOIP_HEADER_LEN + payload_len;
+    // On a 32-bit target a peer-declared length near u32::MAX plus the header overflows
+    // usize. Such a frame cannot be held in memory, so it is refused as too large.
+    let Some(total_len) = DOIP_HEADER_LEN.checked_add(payload_len) else {
+        return DecodeOutcome::Invalid(DoipValidationError::FrameTooLarge {
+            actual: payload_len,
+            limit: limits.max_payload_bytes,
+        });
+    };
     if buf.len() < total_len {
         return DecodeOutcome::NeedMorePayload {
             remaining: total_len - buf.len(),

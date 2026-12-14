@@ -30,6 +30,7 @@ pub mod periodic {
 ///
 /// Mirrors the session configuration in an ODX ECU-DESC container.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct SessionConfig {
     /// UDS session type byte.
     /// 0x01 Default Session, 0x02 Programming Session, 0x03 ExtendedSession.
@@ -84,6 +85,7 @@ impl SessionConfig {
 ///
 /// Mirrors a DiagService entry in an ODX file.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ServiceConfig {
     /// UDS service ID byte (e.g 0x22 for ReadDataByIdentifier).
     pub service_id: u8,
@@ -122,6 +124,7 @@ impl ServiceConfig {
 ///
 /// Mirrors a DataObject entry in an ODX file.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DidConfig {
     /// 2-byte DID value.
     pub identifier: u16,
@@ -131,6 +134,10 @@ pub struct DidConfig {
 
     /// Sessions in which this DID may be written. Empty = not writable.
     pub writable_in: &'static [u8],
+
+    /// Sessions in which InputOutputControlByIdentifier (0x2F) may act on this DID. Empty = not
+    /// IO-controllable. Independent of `writable_in`.
+    pub io_control_in: &'static [u8],
 
     /// Minimum security level to access this DID. 0 = no security.
     pub security_level: u8,
@@ -149,6 +156,7 @@ impl DidConfig {
             identifier,
             readable_in,
             writable_in: &[],
+            io_control_in: &[],
             security_level: 0,
             periodic: false,
             min_periodic_interval: Duration::from_millis(50),
@@ -164,6 +172,7 @@ impl DidConfig {
             identifier,
             readable_in,
             writable_in,
+            io_control_in: &[],
             security_level: 0,
             periodic: false,
             min_periodic_interval: Duration::from_millis(50),
@@ -173,6 +182,12 @@ impl DidConfig {
     pub const fn periodic(mut self, min_interval: Duration) -> Self {
         self.periodic = true;
         self.min_periodic_interval = min_interval;
+        self
+    }
+
+    /// Allows InputOutputControlByIdentifier (0x2F) on this DID in `sessions`.
+    pub const fn io_controllable(mut self, sessions: &'static [u8]) -> Self {
+        self.io_control_in = sessions;
         self
     }
 
@@ -190,6 +205,7 @@ impl DidConfig {
 ///
 /// Mirrors a Security entry in an ODX file.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct SecurityLevelConfig {
     /// Request Seed byte for this level (always odd: 0x01, 0x03, 0x05 ...).
     pub level: u8,
@@ -217,6 +233,7 @@ pub struct SecurityLevelConfig {
 /// All look-ups are O(n) over the small, fixed-size `heapless::Vec` collections - appropriate for
 /// the sizes involved.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ServerConfig<
     const MAX_SESSIONS: usize,
     const MAX_SERVICES: usize,
@@ -346,6 +363,12 @@ impl<
     pub fn did_writable(&self, identifier: u16, session_type: u8) -> bool {
         self.find_did(identifier)
             .map(|s| s.writable_in.contains(&session_type))
+            .unwrap_or(false)
+    }
+
+    pub fn did_io_controllable(&self, identifier: u16, session_type: u8) -> bool {
+        self.find_did(identifier)
+            .map(|s| s.io_control_in.contains(&session_type))
             .unwrap_or(false)
     }
 

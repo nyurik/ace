@@ -38,11 +38,11 @@ pub trait SecurityProvider {
 **`ServerConfig`** — ODX-style ECU description built with a fluent builder:
 
 ```rust
-let config = ServerConfig::new(physical_address: 0x0001, functional_address: 0x7DF)
+let config = ServerConfig::new(0x0001, 0x7DF)
     .with_session(SessionConfig::default_session())
     .with_session(SessionConfig::extended_session())
     .with_service(ServiceConfig::new(0x22, &[0x01, 0x02, 0x03]))
-    .with_service(ServiceConfig::secured(0x2E, &[0x03], security_level: 1))
+    .with_service(ServiceConfig::secured(0x2E, &[0x03], 1))
     .with_did(DidConfig::read_only(0xF190, &[0x01, 0x02, 0x03]))
     .with_did(DidConfig::read_write(0xF120, &[0x03], &[0x03]).secured(1))
     .with_security_level(SecurityLevelConfig {

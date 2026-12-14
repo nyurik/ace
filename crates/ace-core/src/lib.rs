@@ -31,6 +31,7 @@ pub trait DiagnosticAddress: Clone + core::fmt::Debug {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum AddressMode {
     Physical,
     Functional,
@@ -55,7 +56,8 @@ pub enum AddressMode {
 /// `ConnectionReset`. A concrete transport error here would be a third, competing
 /// representation. The earlier `Driver` and `AddressNotReachable` variants of this
 /// enum were never constructed for exactly that reason.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum CodecError {
     /// Bytes did not match the expected wire format.
     InvalidFrame(heapless::String<64>),

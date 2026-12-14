@@ -39,7 +39,7 @@ mod sealed {
 ///
 /// Implemented for:
 /// - `&mut [u8]` - no-alloc, fixed-size buffer, advances cursor on write
-/// - `bytes::BytesMut` - alloc, growable buffer (feature = "alloc")
+/// - `bytes::BytesMut` - alloc, grow-able buffer (feature = "alloc")
 ///
 /// Sealed to prevent downstream implementations.
 pub trait Writer: sealed::Sealed {

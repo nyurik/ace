@@ -66,6 +66,7 @@ use crate::{
 // region: GatewayError
 
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum GatewayError {
     /// DoIP header validation failed.
     InvalidDoipHeader,
@@ -112,6 +113,7 @@ pub enum GatewayError {
 ///
 /// The gateway owns one of these per registered ECU. All CAN framing for that ECU goes through
 /// here. The scenario never touches ISO-TP directly - it only calls gateway methods.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 struct EcuIsoTpNode<const ISOTP_MAX_FRAME: usize> {
     request_can_id: u32,
     response_can_id: u32,
@@ -147,6 +149,7 @@ impl<const ISOTP_MAX_FRAME: usize> EcuIsoTpNode<ISOTP_MAX_FRAME> {
 // region: ConnectionSlot
 
 /// A slot for one tester TCP connection.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 struct ConnectionSlot<
     // region: ConnectionState Constants
     const UDS_MAX_FRAME: usize,
@@ -171,6 +174,7 @@ struct ConnectionSlot<
 
 // region: DoipGateway
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipGateway<
     const CAN_MAX_FRAME: usize,
     const ISOTP_MAX_NODES: usize,
@@ -379,7 +383,8 @@ where
                         .map_err(GatewayError::IsoTpError)?
                     {
                         SegmentResult::Complete => break,
-                        SegmentResult::WaitForFlowControl => break,
+                        SegmentResult::WaitForFlowControl
+                        | SegmentResult::WaitForSeparation { .. } => break,
                         SegmentResult::Frame { len } => {
                             let mut frame: Vec<u8, CAN_MAX_FRAME> = Vec::new();
                             frame
@@ -471,24 +476,56 @@ where
         Ok(())
     }
 
+    /// Ticks every connection and returns the first error it met, if any.
+    ///
+    /// One failing connection or action does not stop the others from being ticked, because a
+    /// stuck connection would otherwise starve every one after it of timers and actions.
     pub fn tick(&mut self, now: Instant) -> Result<(), GatewayError> {
-        for idx in 0..self.connections.len() {
-            self.connections[idx]
-                .state
-                .tick(now)
-                .map_err(GatewayError::Doip)?;
+        let mut first_error: Option<GatewayError> = None;
+        let mut idx = 0;
 
-            let actions: Vec<ConnectionAction<UDS_MAX_FRAME>, MAX_CONNECTION_ACTIONS> =
-                Vec::from_iter_checked(self.connections[idx].state.drain_actions())
-                    .map_err(|_| GatewayError::ActionBufferOverflow)?;
+        while idx < self.connections.len() {
+            let before = self.connections.len();
 
-            let tester_addr = self.connections[idx]
-                .tester_address
-                .map(|a| NodeAddress(a as u32))
-                .unwrap_or(NodeAddress(0));
+            if let Err(error) = self.tick_connection(idx, now, &mut first_error) {
+                first_error.get_or_insert(error);
+            }
 
-            for action in actions {
-                self.handle_connection_action(idx, &tester_addr, action)?;
+            // A Close removes slot `idx`, and the next connection moves into it. Advance
+            // only when nothing was removed, so that connection is ticked too.
+            if self.connections.len() == before {
+                idx += 1;
+            }
+        }
+
+        first_error.map_or(Ok(()), Err)
+    }
+
+    /// Ticks one connection, then runs its actions. A failing action is recorded in
+    /// `first_error` and the remaining actions still run.
+    fn tick_connection(
+        &mut self,
+        idx: usize,
+        now: Instant,
+        first_error: &mut Option<GatewayError>,
+    ) -> Result<(), GatewayError> {
+        self.connections[idx]
+            .state
+            .tick(now)
+            .map_err(GatewayError::Doip)?;
+
+        let actions: Vec<ConnectionAction<UDS_MAX_FRAME>, MAX_CONNECTION_ACTIONS> =
+            Vec::from_iter_checked(self.connections[idx].state.drain_actions())
+                .map_err(|_| GatewayError::ActionBufferOverflow)?;
+
+        let tester_addr = self.connections[idx]
+            .tester_address
+            .map(|a| NodeAddress(a as u32))
+            .unwrap_or(NodeAddress(0));
+
+        for action in actions {
+            if let Err(error) = self.handle_connection_action(idx, &tester_addr, action) {
+                first_error.get_or_insert(error);
             }
         }
 
@@ -807,7 +844,9 @@ where
                 .map_err(GatewayError::IsoTpError)?
             {
                 SegmentResult::Complete => break,
-                SegmentResult::WaitForFlowControl => break,
+                SegmentResult::WaitForFlowControl | SegmentResult::WaitForSeparation { .. } => {
+                    break;
+                }
                 SegmentResult::Frame { len } => {
                     let mut frame: Vec<u8, CAN_MAX_FRAME> = Vec::new();
                     frame

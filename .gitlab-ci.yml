@@ -30,7 +30,7 @@ ace:matrix:
   stage: ace-verify
   before_script:
     - rustup component add rustfmt
-    - rustup target add thumbv7em-none-eabihf
+    - rustup target add thumbv7em-none-eabihf thumbv6m-none-eabi riscv32imc-unknown-none-elf
     - cargo install cargo-hack --version 0.6.45 --locked --jobs 2
   script:
     - sh ci/verify-matrix.sh

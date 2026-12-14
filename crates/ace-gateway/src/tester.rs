@@ -47,6 +47,7 @@ use ace_proto::{
 
 /// Identifies a specific TCP connection within a `DoipTester`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ConnectionId(pub u16);
 
 // region: ConnectionId
@@ -55,6 +56,7 @@ pub struct ConnectionId(pub u16);
 
 /// Identifies a specific ECU target within a `DoipConnection`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct TargetId(pub u16);
 
 // endregion: TargetId
@@ -67,6 +69,7 @@ pub struct TargetId(pub u16);
 /// Provides a full metadata profile of the gateway without requiring explicit requests in normal
 /// operation - vehicle announcements arrive automatically on network join.
 #[derive(Debug, Clone, Default)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipNodeProfile {
     pub vin: Option<[u8; DOIP_COMMON_VIN_LEN]>,
     pub logical_address: Option<u16>,
@@ -102,6 +105,7 @@ impl DoipNodeProfile {
 ///
 /// Does not include P2/P2* - those are learned from the server.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipConnectionConfig {
     /// Logical address  of the gateway to connect to.
     pub gateway_address: u16,
@@ -127,6 +131,10 @@ pub struct DoipConnectionConfig {
 
     /// DoIP Protocol version to use for all outbound frames.
     pub protocol_version: ProtocolVersion,
+
+    /// How long to wait for a RoutingActivationResponse before the connection fails with a
+    /// `ConnectionTimeout` event. Defaults to 2 s.
+    pub activation_timeout: Duration,
 }
 
 impl DoipConnectionConfig {
@@ -139,6 +147,7 @@ impl DoipConnectionConfig {
             default_p2_star: Duration::from_millis(5_000),
             timing_tolerance: Duration::from_millis(50),
             protocol_version: ProtocolVersion::Iso13400_2012,
+            activation_timeout: Duration::from_millis(2_000),
         }
     }
 
@@ -156,6 +165,11 @@ impl DoipConnectionConfig {
         self.timing_tolerance = tolerance;
         self
     }
+
+    pub fn with_activation_timeout(mut self, timeout: Duration) -> Self {
+        self.activation_timeout = timeout;
+        self
+    }
 }
 
 // endregion: DoipConnectionConfig
@@ -163,6 +177,7 @@ impl DoipConnectionConfig {
 // region: DoipConnectionPhase
 
 #[derive(Debug, Clone, PartialEq, Eq, Copy)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DoipConnectionPhase {
     Disconnected,
     ActivationPending,
@@ -179,6 +194,7 @@ pub enum DoipConnectionPhase {
 /// Each target has its own UdsClient tracking P2/P2* independently. P2/P2* are updated when a
 /// DiagnosticSessionControlResponse arrives from this target.
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct TargetState<
     const PENDING: usize,
     const SIM_MAX_FRAME: usize,
@@ -285,6 +301,7 @@ impl<
 ///
 /// `MAX_TARGETS` - max concurrent ECU targets on this connection.
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipConnection<
     // region: DoipConnection Constants
     const MAX_TARGETS: usize,
@@ -304,6 +321,9 @@ pub struct DoipConnection<
 > {
     config: DoipConnectionConfig,
     phase: DoipConnectionPhase,
+
+    /// When the routing activation request stops waiting for a response.
+    activation_deadline: Option<Instant>,
 
     /// Logical address of this tester - set by parent DoipTester.
     tester_address: u16,
@@ -358,6 +378,7 @@ impl<
         Self {
             config,
             phase: DoipConnectionPhase::Disconnected,
+            activation_deadline: None,
             tester_address,
             targets: Vec::new(),
             outbox: Vec::new(),
@@ -427,8 +448,9 @@ impl<
         self.id()
     }
 
-    pub fn on_connected(&mut self, _now: Instant) -> Result<(), DoipTesterError> {
+    pub fn on_connected(&mut self, now: Instant) -> Result<(), DoipTesterError> {
         self.phase = DoipConnectionPhase::ActivationPending;
+        self.activation_deadline = Some(now + self.config.activation_timeout);
         self.send_routing_activation()
     }
 
@@ -543,6 +565,15 @@ impl<
     /// it. Fallible for the same reason `UdsServer::tick` and `UdsClient::tick`
     /// are: a tick that cannot report failure can only drop it.
     pub fn tick(&mut self, now: Instant) -> Result<(), DoipTesterError> {
+        // A silent link never sends the activation response, so the wait ends here.
+        if self.phase == DoipConnectionPhase::ActivationPending
+            && self
+                .activation_deadline
+                .is_some_and(|deadline| now >= deadline)
+        {
+            self.on_timeout()?;
+        }
+
         let connection_id = self.connection_id();
 
         for target in self.targets.iter_mut() {
@@ -868,6 +899,7 @@ impl<
 /// For the exact byte count of a given configuration (padding/alignment
 /// included), use `UdsClient::FOOTPRINT_BYTES` rather than computing the
 /// formula above by hand.
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipTester<
     // region: DoipTester Constants
     const MAX_CONNECTIONS: usize,
@@ -1027,20 +1059,23 @@ impl<
 
     // region: Node Profile Management
 
-    fn find_or_create_profile(&mut self, gateway_address: u16) -> &mut DoipNodeProfile {
-        if let Some(pos) = self
+    /// `None` when the table is full and `gateway_address` has no profile yet.
+    fn find_or_create_profile(&mut self, gateway_address: u16) -> Option<&mut DoipNodeProfile> {
+        let pos = match self
             .profiles
             .iter()
             .position(|(a, _)| *a == gateway_address)
         {
-            return &mut self.profiles[pos].1;
-        }
+            Some(pos) => pos,
+            None => {
+                self.profiles
+                    .push((gateway_address, DoipNodeProfile::default()))
+                    .ok()?;
+                self.profiles.len() - 1
+            }
+        };
 
-        let _ = self
-            .profiles
-            .push((gateway_address, DoipNodeProfile::default()));
-        let last = self.profiles.len() - 1;
-        &mut self.profiles[last].1
+        Some(&mut self.profiles[pos].1)
     }
 
     pub fn profile(&self, gateway_address: u16) -> Option<&DoipNodeProfile> {
@@ -1240,16 +1275,18 @@ impl<
         match payload_type {
             PayloadType::VehicleAnnouncementMessage => {
                 let mut cursor = payload_data;
-                if let Ok(msg) = VehicleAnnouncementMessage::decode(&mut cursor) {
-                    self.find_or_create_profile(gateway_address)
-                        .update_from_announcement(&msg);
+                if let Ok(msg) = VehicleAnnouncementMessage::decode(&mut cursor)
+                    && let Some(profile) = self.find_or_create_profile(gateway_address)
+                {
+                    profile.update_from_announcement(&msg);
                 }
             }
             PayloadType::EntityStatusResponse => {
                 let mut cursor = payload_data;
-                if let Ok(msg) = EntityStatusResponse::decode(&mut cursor) {
-                    self.find_or_create_profile(gateway_address)
-                        .update_from_entity_status(&msg);
+                if let Ok(msg) = EntityStatusResponse::decode(&mut cursor)
+                    && let Some(profile) = self.find_or_create_profile(gateway_address)
+                {
+                    profile.update_from_entity_status(&msg);
                 }
             }
             _ => {}
@@ -1264,6 +1301,7 @@ impl<
 // region: DoipTesterEvent
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DoipTesterEvent<const MAX_DATA: usize> {
     ActivationSucceeded,
     ActivationDenied { code: u8 },
@@ -1278,6 +1316,7 @@ pub enum DoipTesterEvent<const MAX_DATA: usize> {
 // region: DoipTesterError
 
 #[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DoipTesterError {
     NotReady,
     Codec,

@@ -14,6 +14,7 @@ use crate::error::DoipError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipHeader {
     pub protocol_version: ProtocolVersion,
     pub inverse_protocol_version: u8,
@@ -24,6 +25,7 @@ pub struct DoipHeader {
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ProtocolVersion {
     #[frame(id =  RESERVED_VER)]
     ReservedVer,
@@ -42,6 +44,7 @@ pub enum ProtocolVersion {
 #[repr(u16)]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum PayloadType {
     #[frame(id =  DOIP_GENERIC_NACK)]
     GenericNack,

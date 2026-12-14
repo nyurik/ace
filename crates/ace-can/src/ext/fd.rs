@@ -1,6 +1,6 @@
 use crate::constants::{
-    BRS_FLAG, CAN_FD_MAX_DLC, CAN_FD_MIN_LEN, DLC_OFFSET, EDL_FLAG, EFF_FLAG, ERR_FLAG, ESI_FLAG,
-    EXT_ID_MASK, FLAGS_OFFSET, RRS_FLAG, STD_ID_MASK,
+    BRS_FLAG, CAN_FD_MAX_DLC, CAN_FD_MIN_LEN, EDL_FLAG, EFF_FLAG, ERR_FLAG, ESI_FLAG, EXT_ID_MASK,
+    FD_DATA_OFFSET, FD_DLC_OFFSET, FLAGS_OFFSET, RRS_FLAG, STD_ID_MASK,
 };
 use crate::isotp::address::IsoTpAddressingMode;
 use crate::{constants::DATA_OFFSET, error::CanError};
@@ -78,18 +78,18 @@ pub trait CanFdFrameExt {
     }
 
     fn dlc(&self) -> Option<u8> {
-        self.as_bytes().get(DLC_OFFSET).copied()
+        self.as_bytes().get(FD_DLC_OFFSET).copied()
     }
 
     fn data_bytes(&self) -> Option<&[u8]> {
         let b = self.as_bytes();
         let dlc = self.dlc()?;
         let len = dlc_to_len(dlc);
-        let end = DATA_OFFSET + len;
+        let end = FD_DATA_OFFSET + len;
         if b.len() < end {
             return None;
         }
-        Some(&b[DATA_OFFSET..end])
+        Some(&b[FD_DATA_OFFSET..end])
     }
 
     // endregion: Raw field accessors
@@ -175,12 +175,12 @@ pub trait CanFdFrameExt {
             return Err(CanError::InvalidFlags);
         }
 
-        let dlc = b[DLC_OFFSET];
+        let dlc = b[FD_DLC_OFFSET];
         if dlc > CAN_FD_MAX_DLC {
             return Err(CanError::InvalidDlc(dlc));
         }
 
-        let expected_len = DATA_OFFSET + dlc_to_len(dlc);
+        let expected_len = FD_DATA_OFFSET + dlc_to_len(dlc);
         if b.len() < expected_len {
             return Err(CanError::BufferTooShort {
                 expected: expected_len,
@@ -279,28 +279,28 @@ pub trait CanFdFrameMutExt: CanFdFrameExt {
             return Err(CanError::InvalidDlc(dlc));
         }
         let b = self.as_bytes_mut();
-        if b.len() <= DLC_OFFSET {
+        if b.len() <= FD_DLC_OFFSET {
             return Err(CanError::BufferTooShort {
-                expected: DLC_OFFSET + 1,
+                expected: FD_DLC_OFFSET + 1,
                 actual: b.len(),
             });
         }
-        b[DLC_OFFSET] = dlc;
+        b[FD_DLC_OFFSET] = dlc;
         Ok(())
     }
 
     fn write_data(&mut self, data: &[u8]) -> Result<(), CanError> {
         let dlc = len_to_dlc(data.len()).ok_or(CanError::InvalidDlc(data.len() as u8))?;
         let b = self.as_bytes_mut();
-        let end = DATA_OFFSET + data.len();
+        let end = FD_DATA_OFFSET + data.len();
         if b.len() < end {
             return Err(CanError::BufferTooShort {
                 expected: end,
                 actual: b.len(),
             });
         }
-        b[DATA_OFFSET..DATA_OFFSET + data.len()].copy_from_slice(data);
-        b[DLC_OFFSET] = dlc;
+        b[FD_DATA_OFFSET..end].copy_from_slice(data);
+        b[FD_DLC_OFFSET] = dlc;
         Ok(())
     }
 }

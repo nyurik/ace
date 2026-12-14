@@ -3,6 +3,7 @@ use ace_macros::FrameCodec;
 use crate::UdsError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum AuthenticationResponse<'a> {
     #[frame(id = 0x00)]
@@ -26,6 +27,7 @@ pub enum AuthenticationResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum AuthenticationReturnParameter {
     #[frame(id = 0x00)]
@@ -55,12 +57,14 @@ pub enum AuthenticationReturnParameter {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DeAuthenticateResponse {
     pub authentication_return_parameter: AuthenticationReturnParameter,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyCertificateUnidirectionalResponse<'a> {
     pub authentication_return_parameter: AuthenticationReturnParameter,
@@ -73,6 +77,7 @@ pub struct VerifyCertificateUnidirectionalResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyCertificateBidirectionalResponse<'a> {
     pub authentication_return_parameter: AuthenticationReturnParameter,
@@ -91,6 +96,7 @@ pub struct VerifyCertificateBidirectionalResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ProofOfOwnershipResponse<'a> {
     pub authentication_return_parameter: AuthenticationReturnParameter,
@@ -100,12 +106,14 @@ pub struct ProofOfOwnershipResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TransmitCertificateResponse {
     pub authentication_return_parameter: AuthenticationReturnParameter,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestChallengeForAuthenticationResponse<'a> {
     pub authentication_return_parameter: AuthenticationReturnParameter,
@@ -119,6 +127,7 @@ pub struct RequestChallengeForAuthenticationResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyProofOfOwnershipUnidirectionalResponse<'a> {
     pub authentication_return_parameter: AuthenticationReturnParameter,
@@ -129,6 +138,7 @@ pub struct VerifyProofOfOwnershipUnidirectionalResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct VerifyProofOfOwnershipBidirectionalResponse<'a> {
     pub authentication_return_parameter: AuthenticationReturnParameter,
@@ -142,6 +152,7 @@ pub struct VerifyProofOfOwnershipBidirectionalResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct AuthenticationConfigurationResponse {
     pub authentication_return_parameter: AuthenticationReturnParameter,

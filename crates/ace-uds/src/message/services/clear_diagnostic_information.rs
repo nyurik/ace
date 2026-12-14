@@ -2,6 +2,7 @@ use crate::{UdsError, ValidationError};
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ClearDiagnosticInformationRequest {
     pub group_of_dtc: DtcGroup,
@@ -9,10 +10,12 @@ pub struct ClearDiagnosticInformationRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ClearDiagnosticInformationResponse {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DtcGroup {
     Reserved([u8; 3]),
     VehicleManufacturerSpecific([u8; 3]),
@@ -62,6 +65,7 @@ impl ace_core::codec::FrameWrite for DtcGroup {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum FunctionalGroup {
     #[frame(id_pat = "0x00..=0x32 | 0x34..=0xCF | 0xE0..=0xFD | 0xFF")]

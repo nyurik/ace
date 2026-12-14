@@ -2,6 +2,7 @@ use crate::UdsError;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDataByPeriodicIdentifierRequest<'a> {
     pub transmission_mode: TransmissionMode,
@@ -9,10 +10,12 @@ pub struct ReadDataByPeriodicIdentifierRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDataByPeriodicIdentifierResponse {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDataByPeriodicIdentifierResponseData<'a> {
     pub periodic_data_identifier: u8,
@@ -20,6 +23,7 @@ pub struct ReadDataByPeriodicIdentifierResponseData<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
 pub enum TransmissionMode {

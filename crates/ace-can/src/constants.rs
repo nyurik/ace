@@ -21,7 +21,11 @@ pub const CLASSIC_CAN_MIN_LEN: usize = DATA_OFFSET; // 5 bytes - ID word + DLC
 
 // region: FD
 
+// The FD frame has a flags byte before its DLC, so its DLC and data sit two bytes later
+// than in a classic frame. See the layout comment in `ext/fd.rs`.
 pub const FLAGS_OFFSET: usize = 4;
+pub const FD_DLC_OFFSET: usize = 5;
+pub const FD_DATA_OFFSET: usize = 6;
 pub const RRS_FLAG: u32 = 0x4000_0000;
 
 pub const EDL_FLAG: u8 = 0b0000_0100;
@@ -30,7 +34,7 @@ pub const ESI_FLAG: u8 = 0b0000_0001;
 
 pub const CAN_FD_MAX_DLC: u8 = 15;
 pub const CAN_FD_MAX_DATA: usize = 64;
-pub const CAN_FD_MIN_LEN: usize = DATA_OFFSET;
+pub const CAN_FD_MIN_LEN: usize = FD_DATA_OFFSET;
 
 // endregion: FD
 

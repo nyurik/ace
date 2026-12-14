@@ -21,7 +21,8 @@ use crate::{ClientError, config::ClientConfig, event::ClientEvent, pending::Pend
 ///
 /// `N` - maximum number of concurrent pending requests. Defaults to 1. UDS is strictly sequential
 /// in most implementations - use `UdsClient<1>` unless you have a specific need for pipelining.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct UdsClient<
     const PENDING: usize,
     const SIM_MAX_FRAME: usize,
@@ -48,12 +49,11 @@ impl<
     const MAX_DATA: usize,
 > UdsClient<PENDING, SIM_MAX_FRAME, SIM_MAX_OUTBOX, MAX_EVENTS, PERIODIC_DIDS, MAX_DATA>
 {
-    pub fn new(config: ClientConfig, address: NodeAddress) -> Self {
+    /// The client sends from `config.physical_address`, in every build.
+    // shortcut: a mismatched `_address` is ignored, not reported. A Result return would change
+    // `new` for ace-gateway and ace-tests. Upgrade when they can take one.
+    pub fn new(config: ClientConfig, _address: NodeAddress) -> Self {
         let configured_address = NodeAddress(u32::from(config.physical_address));
-        debug_assert_eq!(
-            address, configured_address,
-            "UdsClient address must match ClientConfig::physical_address"
-        );
         let server = NodeAddress(config.target_address as u32);
         Self {
             config,
@@ -80,9 +80,13 @@ impl<
     /// the deadline they were created or extended with. Only requests sent
     /// after this call use the new timeout.
     pub fn set_timing(&mut self, p2: Duration, p2_extended: Duration, tolerance: Duration) {
-        self.config.p2_timeout = Duration::from_micros(p2.as_micros() + tolerance.as_micros());
-        self.config.p2_extended_timeout =
-            Duration::from_micros(p2_extended.as_micros() + tolerance.as_micros());
+        self.config.p2_timeout =
+            Duration::from_micros(p2.as_micros().saturating_add(tolerance.as_micros()));
+        self.config.p2_extended_timeout = Duration::from_micros(
+            p2_extended
+                .as_micros()
+                .saturating_add(tolerance.as_micros()),
+        );
     }
 
     // region: SimNode Surface

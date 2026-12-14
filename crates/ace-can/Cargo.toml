@@ -1,6 +1,6 @@
 [package]
 name = "ace-can"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Samuel Preston <samp.reston@outlook.com>"]
@@ -15,11 +15,13 @@ categories = ["development-tools", "network-programming", "automotive"]
 default = []
 alloc = ["ace-core/alloc", "ace-proto/alloc"]
 std = ["alloc", "ace-core/std", "ace-proto/std"]
+defmt = ["dep:defmt", "ace-core/defmt", "ace-proto/defmt", "heapless/defmt"]
 
 [dependencies]
 ace-core = { workspace = true }
 ace-proto = { workspace = true }
 heapless = { workspace = true }
+defmt = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

@@ -2,6 +2,7 @@ use crate::{UdsError, message::ServiceIdentifier};
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct NegativeResponse {
     pub request_sid: ServiceIdentifier,
@@ -10,6 +11,7 @@ pub struct NegativeResponse {
 
 #[repr(u8)]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[frame(error = UdsError)]
 pub enum NegativeResponseCode {

@@ -1,6 +1,6 @@
 [package]
 name = "ace-client"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Samuel Preston <samp.reston@outlook.com>"]
@@ -22,11 +22,13 @@ std = [
 	"ace-proto/std",
 
 ]
+defmt = ["dep:defmt", "ace-core/defmt", "ace-proto/defmt", "ace-uds/defmt"]
 
 [dependencies]
 ace-core = { workspace = true }
 ace-proto = { workspace = true }
 ace-uds = { workspace = true }
+defmt = { workspace = true, optional = true }
 
 [dev-dependencies]
 ace-server = { workspace = true }

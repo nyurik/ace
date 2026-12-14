@@ -70,6 +70,7 @@ pub trait NrcError: Into<u8> + core::fmt::Debug {
 /// BuiltinNrc` in the `ServerHandler` impl.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[repr(u8)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum BuiltinNrc {
     ServiceNotSupported = 0x11,
     SubFunctionNotSupported = 0x12,

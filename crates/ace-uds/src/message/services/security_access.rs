@@ -3,6 +3,7 @@ use ace_core::{CodecError, FrameWrite};
 use ace_macros::{FrameCodec, FrameRead, FrameWrite};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SecurityAccessRequest<'a> {
     RequestSeed(RequestSeed<'a>),
     SendKey(SendKey<'a>),
@@ -16,6 +17,7 @@ pub enum SecurityAccessRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameRead, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct RequestSeed<'a> {
     pub request_seed: u8,
@@ -23,6 +25,7 @@ pub struct RequestSeed<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameRead, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct SendKey<'a> {
     pub send_key: u8,
@@ -30,12 +33,14 @@ pub struct SendKey<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SecurityAccessResponse<'a> {
     KeyResponse(u8),
     SeedResponse(SeedResponse<'a>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct SeedResponse<'a> {
     pub security_access_type: u8,

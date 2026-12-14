@@ -15,6 +15,7 @@ use ace_core::Vec;
 /// corrective action autonomously.
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ClientEvent<const MAX_DATA: usize> {
     /// A positive response was received for the given service.
     ///

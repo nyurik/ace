@@ -1,0 +1,20 @@
+[package]
+name = "panic-check"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# A standalone workspace, so `cargo test --workspace` does not try to build this bare-metal
+# binary for the host.
+[workspace]
+
+[dependencies]
+ace-core = { path = "../../crates/ace-core" }
+ace-server = { path = "../../crates/ace-server" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false

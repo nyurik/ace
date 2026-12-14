@@ -4,6 +4,7 @@ use ace_macros::FrameCodec;
 use crate::{UdsError, ValidationError};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ResponseOnEventRequest<'a> {
     pub storage_state: StorageState,
     pub event_type: EventType<'a>,
@@ -11,6 +12,7 @@ pub struct ResponseOnEventRequest<'a> {
 
 #[repr(u8)]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum StorageState {
     #[frame(id = 0x00)]
@@ -21,6 +23,7 @@ pub enum StorageState {
 
 #[repr(u8)]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum EventType<'a> {
     #[frame(id = 0x00)]
@@ -46,12 +49,14 @@ pub enum EventType<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct StopResponseOnEvent {
     pub event_window_time: EventWindowTime,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct OnDtcStatusChange<'a> {
     pub event_window_time: EventWindowTime,
@@ -60,6 +65,7 @@ pub struct OnDtcStatusChange<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct OnChangeOfDataIdentifier<'a> {
     pub event_window_time: EventWindowTime,
@@ -68,24 +74,28 @@ pub struct OnChangeOfDataIdentifier<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportActivatedEvents {
     pub event_window_time: EventWindowTime,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct StartResponseOnEvent {
     pub event_window_time: EventWindowTime,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ClearResponseOnEvent {
     pub event_window_time: EventWindowTime,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct OnComparisonOfValues<'a> {
     pub event_window_time: EventWindowTime,
@@ -94,6 +104,7 @@ pub struct OnComparisonOfValues<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportMostRecentDtcOnStatusChange {
     pub event_window_time: EventWindowTime,
@@ -101,6 +112,7 @@ pub struct ReportMostRecentDtcOnStatusChange {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportDtcRecordInformationOnDtcStatusChange<'a> {
     pub event_window_time: EventWindowTime,
@@ -192,6 +204,7 @@ impl ace_core::codec::FrameWrite for ResponseOnEventRequest<'_> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ResponseOnEventResponse<'a> {
     ReportActivatedEventsResponse(ReportActivatedEventsResponse<'a>),
     AllButReportActivatedEvents(AllButReportActivatedEvents<'a>),
@@ -234,6 +247,7 @@ impl FrameWrite for ResponseOnEventResponse<'_> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum EventTypeValue {
     #[frame(id = 0x00)]
@@ -259,6 +273,7 @@ pub enum EventTypeValue {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct AllButReportActivatedEvents<'a> {
     pub event_type: EventTypeValue,
@@ -268,6 +283,7 @@ pub struct AllButReportActivatedEvents<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReportActivatedEventsResponse<'a> {
     pub event_type: EventTypeValue,
@@ -276,6 +292,7 @@ pub struct ReportActivatedEventsResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct Event<'a> {
     pub event_window_time: EventWindowTime,
@@ -283,6 +300,7 @@ pub struct Event<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum EventWindowTime {
     #[frame(id_pat = "0x00..=0x01 | 0x09..=0xFF")]

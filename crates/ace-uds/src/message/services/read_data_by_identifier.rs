@@ -3,18 +3,21 @@ use ace_core::FrameIter;
 use ace_macros::FrameCodec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDataByIdentifierRequest<'a> {
     pub data_identifiers: FrameIter<'a, DataIdentifier>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadDataByIdentifierResponse<'a> {
     pub data_identifier_responses: FrameIter<'a, DataIdentifierResponse<'a>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DataIdentifierResponse<'a> {
     pub data_identifier: DataIdentifier,
@@ -22,6 +25,7 @@ pub struct DataIdentifierResponse<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u16)]
 pub enum DataIdentifier {

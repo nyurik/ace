@@ -47,7 +47,7 @@ jobs:
         uses: dtolnay/rust-toolchain@1.97.0
         with:
           components: rustfmt
-          targets: thumbv7em-none-eabihf
+          targets: thumbv7em-none-eabihf, thumbv6m-none-eabi, riscv32imc-unknown-none-elf
 
       - name: Install cargo-hack
         run: cargo install cargo-hack --version 0.6.45 --locked

@@ -1,3 +1,5 @@
+use ace_core::clock::{Duration, Instant};
+
 use crate::constants::NIBBLE_MASK;
 use crate::error::IsoTpError;
 use crate::isotp::address::IsoTpAddressingMode;
@@ -7,6 +9,7 @@ use crate::isotp::pci::{FlowStatus, PciFrame};
 
 /// Configuration for an ISO-TP reassembler session.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ReassemblerConfig {
     pub addressing_mode: IsoTpAddressingMode,
     /// Block size to advertise in flow control frames.
@@ -14,6 +17,12 @@ pub struct ReassemblerConfig {
     pub block_size: u8,
     /// Minimum separation time to advertise in flow control frames (ms).
     pub st_min: u8,
+    /// Byte used by [`Reassembler::pad`] to pad flow control frames. `None` (the default)
+    /// leaves them at their natural length.
+    pub padding: Option<u8>,
+    /// N_Cr: how long to wait for the next consecutive frame. ISO 15765-2 default 1000 ms.
+    /// Used only by [`Reassembler::feed_at`] and [`Reassembler::poll_timeout`].
+    pub n_cr: Duration,
 }
 
 impl ReassemblerConfig {
@@ -22,6 +31,8 @@ impl ReassemblerConfig {
             addressing_mode,
             block_size: 0,
             st_min: 0,
+            padding: None,
+            n_cr: Duration::from_millis(1_000),
         }
     }
 }
@@ -31,6 +42,7 @@ impl ReassemblerConfig {
 // region: ReassemblerState
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 enum ReassemblerState {
     Idle,
     Active {
@@ -54,12 +66,16 @@ enum ReassemblerState {
 
 /// Outcome of feeding PCI bytes to the reassembler.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ReassembleResult {
     /// Frame consumed, message not yet complete.
     InProgress,
     /// Message is complete - `len` bytes are valid in the buffer.
     Complete { len: usize },
     /// First frame received - caller must send this FC on the wire.
+    ///
+    /// The status is overflow (0x32) when the message is larger than the buffer. The
+    /// reassembler is then idle and the sender is expected to abort.
     ///
     /// Contains raw PCI bytes only (3 bytes, no address prefix).
     /// For extended/mixed addressing the caller prepends N_TA or N_AE
@@ -86,10 +102,14 @@ pub enum ReassembleResult {
 ///
 /// Buffer size `N` must be large enough to hold the complete reassembled
 /// message. For classic CAN ISO-TP the maximum is 4095 bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Reassembler<const MAX_FRAME: usize> {
     config: ReassemblerConfig,
     buf: [u8; MAX_FRAME],
     state: ReassemblerState,
+    /// N_Cr: the next consecutive frame must arrive by then. Set by `feed_at`.
+    cr_deadline: Option<Instant>,
 }
 
 impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
@@ -98,6 +118,7 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
             config,
             buf: [0u8; MAX_FRAME],
             state: ReassemblerState::Idle,
+            cr_deadline: None,
         }
     }
 
@@ -122,6 +143,56 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
 
     pub fn reset(&mut self) {
         self.state = ReassemblerState::Idle;
+        self.cr_deadline = None;
+    }
+
+    /// Fails with `TimeoutNCr` when the next consecutive frame is overdue, and ends the session.
+    ///
+    /// Expiry is `now >= deadline`. Only sessions fed with [`Self::feed_at`] have a deadline.
+    pub fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
+        if self.cr_deadline.is_some_and(|d| now >= d) {
+            self.reset();
+            return Err(IsoTpError::TimeoutNCr);
+        }
+        Ok(())
+    }
+
+    /// Like [`Self::feed`], with the clock: a frame that arrives after the N_Cr deadline ends the
+    /// session with `TimeoutNCr`, and every first or consecutive frame restarts the timer.
+    pub fn feed_at(
+        &mut self,
+        pci_bytes: &[u8],
+        now: Instant,
+    ) -> Result<ReassembleResult, IsoTpError> {
+        self.poll_timeout(now)?;
+        let result = self.feed(pci_bytes);
+        self.cr_deadline = match self.state {
+            ReassemblerState::Active { .. } => Some(now + self.config.n_cr),
+            ReassemblerState::Idle => None,
+        };
+        result
+    }
+
+    /// Pads a flow control frame of `len` bytes in `frame` with the configured padding byte up to
+    /// the full classic frame length (8 bytes less the addressing prefix), and returns the new
+    /// length. With no padding configured, or a frame already that long, the length is unchanged.
+    ///
+    /// Call it on the frame buffer the caller built, before the address prefix is added.
+    pub fn pad(&self, frame: &mut [u8], len: usize) -> Result<usize, IsoTpError> {
+        let Some(byte) = self.config.padding else {
+            return Ok(len);
+        };
+        let target = 8 - self.config.addressing_mode.pci_offset();
+        if len >= target {
+            return Ok(len);
+        }
+        let Some(tail) = frame.get_mut(len..target) else {
+            return Err(IsoTpError::FrameTooShort {
+                actual: frame.len(),
+            });
+        };
+        tail.fill(byte);
+        Ok(target)
     }
 
     /// Returns the reassembled message bytes after a `Complete` result.
@@ -150,8 +221,12 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
                 if len > MAX_FRAME {
                     return Err(IsoTpError::PayloadTooLarge);
                 }
-                let copy_len = data.len().min(len).min(MAX_FRAME);
-                self.buf[..copy_len].copy_from_slice(&data[..copy_len]);
+                // The PCI promises `len` bytes. A frame that carries fewer must not
+                // complete a message, or the missing bytes come from an earlier one.
+                if data.len() < len {
+                    return Err(IsoTpError::FrameTooShort { actual: data.len() });
+                }
+                self.buf[..len].copy_from_slice(&data[..len]);
                 self.state = ReassemblerState::Idle;
                 Ok(ReassembleResult::Complete { len })
             }
@@ -163,8 +238,35 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
                 if total == 0 {
                     return Err(IsoTpError::InvalidLength);
                 }
+                // A first frame announces a message that does not fit in one frame. One that
+                // fits in a single frame is malformed (ISO 15765-2). The frame has the same
+                // length as the single frame it would have been: one PCI byte, or two above
+                // 8 bytes (CAN FD).
+                let single_frame_capacity = match pci_bytes.len() {
+                    n if n <= 8 => n - 1,
+                    n => n - 2,
+                };
+                if total <= single_frame_capacity {
+                    self.state = ReassemblerState::Idle;
+                    return Err(IsoTpError::InvalidLength);
+                }
+
+                // A message larger than the buffer is refused on the wire with flow control
+                // status overflow (0x32), so the sender stops, and any session in progress is
+                // dropped.
                 if total > MAX_FRAME {
-                    return Err(IsoTpError::PayloadTooLarge);
+                    self.state = ReassemblerState::Idle;
+                    let mut fc_buf = [0u8; 3];
+                    PciFrame::FlowControl {
+                        status: FlowStatus::Overflow,
+                        block_size: 0,
+                        st_min: 0,
+                    }
+                    .encode_header(&mut fc_buf)?;
+                    return Ok(ReassembleResult::FlowControl {
+                        frame: fc_buf,
+                        len: 3,
+                    });
                 }
 
                 let was_active = matches!(self.state, ReassemblerState::Active { .. });

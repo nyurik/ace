@@ -3,6 +3,7 @@ use ace_core::{FrameRead, take_n};
 use ace_macros::{FrameCodec, FrameWrite};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadMemoryByAddressRequest<'a> {
     pub address_and_length_format_identifier: u8,
@@ -11,6 +12,7 @@ pub struct ReadMemoryByAddressRequest<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadMemoryByAddressResponse<'a> {
     pub data_record: &'a [u8],
