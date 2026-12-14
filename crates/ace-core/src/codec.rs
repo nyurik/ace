@@ -13,7 +13,7 @@ use crate::CodecError;
 ///
 /// Most types should use `#[derive(FrameRead)]` from `ace-macros`.
 /// Manual implementation is required when field lengths depend on context
-/// from a parent struct - use [`FrameReadWithContext`] in those cases.
+/// from a parent struct - use `FrameReadWithContext` in those cases.
 ///
 /// # Blanket impls provided
 ///

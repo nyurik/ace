@@ -74,7 +74,7 @@ impl<
     /// slightly exceed" the server's advertised timing - applying the
     /// server's value verbatim risks spurious timeouts on a client whose
     /// clock or transport runs slightly behind the server's. A `tolerance`
-    /// of [`Duration::from_millis(0)`] applies the values verbatim.
+    /// of `Duration::from_millis(0)` applies the values verbatim.
     ///
     /// Does not affect any [`PendingRequest`] already in flight - those keep
     /// the deadline they were created or extended with. Only requests sent

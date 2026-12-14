@@ -12,7 +12,7 @@ use syn::{Data, DeriveInput, parse_macro_input};
 ///
 /// # Required container attribute
 ///
-/// ```rust
+/// ```ignore
 /// #[frame(error = "UdsError")]
 /// ```
 ///

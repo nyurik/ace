@@ -265,11 +265,11 @@ impl<const MAX_PERIODIC: usize> PeriodicState<MAX_PERIODIC> {
 
 /// Stateful UDS ECU server state machine.
 ///
-/// Receives raw UDS frames via [`handle`], uses [`UdsFrameExt`] for
+/// Receives raw UDS frames via `handle`, uses [`UdsFrameExt`] for
 /// protocol-level decisions (SID dispatch, suppress bit, sub-function),
 /// and decodes typed messages only where structured field access is needed.
 ///
-/// All timing is driven by [`tick`] - no blocking, no hardware timers,
+/// All timing is driven by `tick` - no blocking, no hardware timers,
 /// no OS calls. Suitable for direct use as a `SimNode` in `ace-sim`.
 #[derive(Debug)]
 pub struct UdsServer<
