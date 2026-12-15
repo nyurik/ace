@@ -9,7 +9,3 @@ allow = [
     "MIT",
     "Unicode-3.0",
 ]
-
-# Unpublished workspace crates (ace-tests, ace-transport) declare no license.
-[licenses.private]
-ignore = true

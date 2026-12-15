@@ -3,6 +3,7 @@ name = "ace-transport"
 version = "0.6.1"
 edition = "2024"
 rust-version = "1.88"
+license = "MIT OR Apache-2.0"
 publish = false
 
 [[example]]
