@@ -21,14 +21,14 @@ tokio-util = { version = "0.7.18" }
 derive_more = { version = "2.1.1", default-features = false }
 defmt = { version = "1.2.0" }
 
-aced = { package = "ace-api", path = "crates/ace-api", version = "0.7.0" }
-ace-core = { path = "crates/ace-core", version = "0.7.0" }
-ace-macros = { path = "crates/ace-macros", version = "0.7.0" }
-ace-proto = { path = "crates/ace-proto", version = "0.7.0" }
-ace-can = { path = "crates/ace-can", version = "0.7.0" }
-ace-sim = { path = "crates/ace-sim", version = "0.7.0" }
-ace-uds = { path = "crates/ace-uds", version = "0.7.0" }
-ace-doip = { path = "crates/ace-doip", version = "0.7.0" }
-ace-server = { path = "crates/ace-server", version = "0.7.0" }
-ace-client = { path = "crates/ace-client", version = "0.7.0" }
-ace-gateway = { path = "crates/ace-gateway", version = "0.7.0" }
+aced = { package = "ace-api", path = "crates/ace-api", version = "0.6.1" }
+ace-core = { path = "crates/ace-core", version = "0.6.1" }
+ace-macros = { path = "crates/ace-macros", version = "0.6.1" }
+ace-proto = { path = "crates/ace-proto", version = "0.6.1" }
+ace-can = { path = "crates/ace-can", version = "0.6.1" }
+ace-sim = { path = "crates/ace-sim", version = "0.6.1" }
+ace-uds = { path = "crates/ace-uds", version = "0.6.1" }
+ace-doip = { path = "crates/ace-doip", version = "0.6.1" }
+ace-server = { path = "crates/ace-server", version = "0.6.1" }
+ace-client = { path = "crates/ace-client", version = "0.6.1" }
+ace-gateway = { path = "crates/ace-gateway", version = "0.6.1" }

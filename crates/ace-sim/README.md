@@ -1,5 +1,13 @@
 # `ace-sim`
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-sim)](https://crates.io/crates/ace-sim)
+[![crate usage](https://img.shields.io/crates/d/ace-sim)](https://crates.io/crates/ace-sim)
+[![docs.rs status](https://img.shields.io/docsrs/ace-sim)](https://docs.rs/ace-sim)
+[![crates.io license](https://img.shields.io/crates/l/ace-sim)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-sim)](https://app.codecov.io/gh/oxibus/ace/components)
+
 Deterministic simulation infrastructure for testing protocol state machines.
 
 `ace-sim` is optional infrastructure. Production consumers depend on the individual protocol

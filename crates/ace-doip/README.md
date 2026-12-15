@@ -1,5 +1,13 @@
 # `ace-doip`
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-doip)](https://crates.io/crates/ace-doip)
+[![crate usage](https://img.shields.io/crates/d/ace-doip)](https://crates.io/crates/ace-doip)
+[![docs.rs status](https://img.shields.io/docsrs/ace-doip)](https://docs.rs/ace-doip)
+[![crates.io license](https://img.shields.io/crates/l/ace-doip)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-doip)](https://app.codecov.io/gh/oxibus/ace/components)
+
 DoIP typed message and session layer implementing ISO 13400-2.
 
 **Message layer** — all payload types as structs deriving `FrameCodec`: `RoutingActivationRequest`, `RoutingActivationResponse`, `DiagnosticMessage`, `DiagnosticMessageAck`, `DiagnosticMessageNack`, `VehicleAnnouncementMessage`, `EntityStatusResponse`, `AliveCheckRequest`, `AliveCheckResponse`, and more.

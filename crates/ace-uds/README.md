@@ -1,5 +1,13 @@
 # `ace-uds`
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-uds)](https://crates.io/crates/ace-uds)
+[![crate usage](https://img.shields.io/crates/d/ace-uds)](https://crates.io/crates/ace-uds)
+[![docs.rs status](https://img.shields.io/docsrs/ace-uds)](https://docs.rs/ace-uds)
+[![crates.io license](https://img.shields.io/crates/l/ace-uds)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-uds)](https://app.codecov.io/gh/oxibus/ace/components)
+
 UDS typed message layer implementing ISO 14229-1.
 
 Provides all service request and response types as structs and enums deriving `FrameCodec`. Also provides:

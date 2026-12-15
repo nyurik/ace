@@ -1,5 +1,13 @@
 # `ace-server`
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-server)](https://crates.io/crates/ace-server)
+[![crate usage](https://img.shields.io/crates/d/ace-server)](https://crates.io/crates/ace-server)
+[![docs.rs status](https://img.shields.io/docsrs/ace-server)](https://docs.rs/ace-server)
+[![crates.io license](https://img.shields.io/crates/l/ace-server)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-server)](https://app.codecov.io/gh/oxibus/ace/components)
+
 UDS ECU server state machine (ISO 14229-1 ECU side).
 
 Handles all session management, security access state, P2/S3 timing, periodic DID scheduling, and NRC construction internally. The application provides data and actions via two traits:

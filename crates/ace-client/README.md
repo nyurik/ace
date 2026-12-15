@@ -1,5 +1,13 @@
 # `ace-client`
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-client)](https://crates.io/crates/ace-client)
+[![crate usage](https://img.shields.io/crates/d/ace-client)](https://crates.io/crates/ace-client)
+[![docs.rs status](https://img.shields.io/docsrs/ace-client)](https://docs.rs/ace-client)
+[![crates.io license](https://img.shields.io/crates/l/ace-client)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-client)](https://app.codecov.io/gh/oxibus/ace/components)
+
 UDS tester client state machine (ISO 14229-1 tester side).
 
 A dumb request/response pipe. Sends raw UDS frames, emits `ClientEvent`s as responses arrive. Tracks P2/P2* timeouts per pending request. Session state, security state, and retry logic are the caller's responsibility.

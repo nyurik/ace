@@ -5,3 +5,19 @@ coverage:
   status:
     patch: off
     project: off
+
+# One component per published crate, for the per-crate coverage badges in the READMEs:
+# https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=<crate>
+component_management:
+  individual_components:
+    - { component_id: ace-api, name: ace-api, paths: [ crates/ace-api/** ] }
+    - { component_id: ace-can, name: ace-can, paths: [ crates/ace-can/** ] }
+    - { component_id: ace-client, name: ace-client, paths: [ crates/ace-client/** ] }
+    - { component_id: ace-core, name: ace-core, paths: [ crates/ace-core/** ] }
+    - { component_id: ace-doip, name: ace-doip, paths: [ crates/ace-doip/** ] }
+    - { component_id: ace-gateway, name: ace-gateway, paths: [ crates/ace-gateway/** ] }
+    - { component_id: ace-macros, name: ace-macros, paths: [ crates/ace-macros/** ] }
+    - { component_id: ace-proto, name: ace-proto, paths: [ crates/ace-proto/** ] }
+    - { component_id: ace-server, name: ace-server, paths: [ crates/ace-server/** ] }
+    - { component_id: ace-sim, name: ace-sim, paths: [ crates/ace-sim/** ] }
+    - { component_id: ace-uds, name: ace-uds, paths: [ crates/ace-uds/** ] }

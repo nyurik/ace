@@ -1,5 +1,13 @@
 # ace-api
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-api)](https://crates.io/crates/ace-api)
+[![crate usage](https://img.shields.io/crates/d/ace-api)](https://crates.io/crates/ace-api)
+[![docs.rs status](https://img.shields.io/docsrs/ace-api)](https://docs.rs/ace-api)
+[![crates.io license](https://img.shields.io/crates/l/ace-api)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-api)](https://app.codecov.io/gh/oxibus/ace/components)
+
 **Batteries-included entry point for the ACE diagnostics stack.**
 
 > Published on crates.io as **`ace-api`**; imported in code as **`aced`** (the
@@ -19,7 +27,7 @@ crate and depend on the individual `ace-*` crates directly instead (see
 
 ```toml
 [dependencies]
-ace-api = "0.7.0"
+ace-api = "0.6.1"
 ```
 
 That's it - no `[features]` section required. `alloc` is on by default, so
@@ -58,7 +66,7 @@ targeting a constrained environment):
 
 ```toml
 [dependencies]
-ace-api = { version = "0.7.0", default-features = false }
+ace-api = { version = "0.6.1", default-features = false }
 ```
 
 ## Crates in this workspace
@@ -90,8 +98,8 @@ false`:
 
 ```toml
 [dependencies]
-ace-core = { version = "0.7.0", default-features = false }
-ace-uds  = { version = "0.7.0", default-features = false }
+ace-core = { version = "0.6.1", default-features = false }
+ace-uds  = { version = "0.6.1", default-features = false }
 ```
 
 In this mode, bounded collections are backed by `heapless::Vec`, with
@@ -103,7 +111,7 @@ inline. See each crate's own README for its `no_std` support details.
 
 Licensed under either of
 
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](https://github.com/oxibus/ace/blob/main/LICENSE-MIT))
+- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE))
 
 at your option.

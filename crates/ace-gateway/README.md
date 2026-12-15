@@ -1,5 +1,13 @@
 # `ace-gateway`
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io version](https://img.shields.io/crates/v/ace-gateway)](https://crates.io/crates/ace-gateway)
+[![crate usage](https://img.shields.io/crates/d/ace-gateway)](https://crates.io/crates/ace-gateway)
+[![docs.rs status](https://img.shields.io/docsrs/ace-gateway)](https://docs.rs/ace-gateway)
+[![crates.io license](https://img.shields.io/crates/l/ace-gateway)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-gateway)](https://app.codecov.io/gh/oxibus/ace/components)
+
 DoIP gateway, ISO-TP bridge node, and DoIP tester.
 
 **`DoipGateway<A, MAX_TESTERS, BUF>`** — gateway state machine. Translates DoIP frames from TCP into UDS bytes on CAN, and CAN responses back into DoIP frames. Has two faces — `handle_tcp` and `handle_can` — because it spans two buses. Routing table maps DoIP logical addresses to CAN IDs.

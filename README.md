@@ -1,5 +1,10 @@
 # ace - Automotive Communication Engine
 
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/ace-8da0cb?logo=github)](https://github.com/oxibus/ace)
+[![crates.io license](https://img.shields.io/crates/l/ace-api)](https://github.com/oxibus/ace/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
+[![Codecov](https://img.shields.io/codecov/c/github/oxibus/ace)](https://app.codecov.io/gh/oxibus/ace)
+
 A `no_std`-first Rust workspace for automotive diagnostic communication. Implements ISO 14229-1 (UDS), ISO 13400-2 (DoIP), and ISO 15765-2 (ISO-TP) with a deterministic simulation layer for property-based testing.
 
 ---
@@ -18,22 +23,21 @@ A `no_std`-first Rust workspace for automotive diagnostic communication. Impleme
 
 ## Workspace layout
 
-```
-ace/
-├── ace-api         - Batteries-included facade (alloc-enabled; not for embedded)
-├── ace-can         - ISO-TP reassembler and segmenter (ISO 15765-2)
-├── ace-client      - UDS tester client state machine
-├── ace-core        - Foundation: codec traits, storage, time, addressing, node
-├── ace-doip        - DoIP typed message and session layer (ISO 13400-2)
-├── ace-gateway     - DoIP gateway, ISO-TP bridge, DoIP tester
-├── ace-macros      - Proc-macro derives: FrameRead, FrameWrite, FrameCodec
-├── ace-proto       - Raw frame types: UdsFrame, DoipFrame, CAN frames
-├── ace-server      - UDS ECU server state machine
-├── ace-sim         - Deterministic simulation infrastructure
-├── ace-tests       - DST property tests for the full stack
-├── ace-transport   - Production OS transport (std, TCP/UDP)
-└── ace-uds         - UDS typed message layer (ISO 14229-1)
-```
+| Crate | Version | Docs | Coverage | Description |
+|---|---|---|---|---|
+| [`ace-core`](crates/ace-core) | [![ace-core version](https://img.shields.io/crates/v/ace-core)](https://crates.io/crates/ace-core) | [![ace-core docs](https://img.shields.io/docsrs/ace-core)](https://docs.rs/ace-core) | [![ace-core coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-core)](https://app.codecov.io/gh/oxibus/ace/components) | Foundation layer: codec traits (`FrameRead`, `FrameWrite`), bounded storage, time, addressing and node abstractions |
+| [`ace-macros`](crates/ace-macros) | [![ace-macros version](https://img.shields.io/crates/v/ace-macros)](https://crates.io/crates/ace-macros) | [![ace-macros docs](https://img.shields.io/docsrs/ace-macros)](https://docs.rs/ace-macros) | [![ace-macros coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-macros)](https://app.codecov.io/gh/oxibus/ace/components) | `#[derive(FrameCodec)]` proc-macro that generates `FrameRead`/`FrameWrite` impls |
+| [`ace-proto`](crates/ace-proto) | [![ace-proto version](https://img.shields.io/crates/v/ace-proto)](https://crates.io/crates/ace-proto) | [![ace-proto docs](https://img.shields.io/docsrs/ace-proto)](https://docs.rs/ace-proto) | [![ace-proto coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-proto)](https://app.codecov.io/gh/oxibus/ace/components) | Raw UDS, DoIP and CAN frame wrappers, with no protocol knowledge |
+| [`ace-uds`](crates/ace-uds) | [![ace-uds version](https://img.shields.io/crates/v/ace-uds)](https://crates.io/crates/ace-uds) | [![ace-uds docs](https://img.shields.io/docsrs/ace-uds)](https://docs.rs/ace-uds) | [![ace-uds coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-uds)](https://app.codecov.io/gh/oxibus/ace/components) | Typed UDS messages (ISO 14229-1) |
+| [`ace-doip`](crates/ace-doip) | [![ace-doip version](https://img.shields.io/crates/v/ace-doip)](https://crates.io/crates/ace-doip) | [![ace-doip docs](https://img.shields.io/docsrs/ace-doip)](https://docs.rs/ace-doip) | [![ace-doip coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-doip)](https://app.codecov.io/gh/oxibus/ace/components) | Typed DoIP messages and session layer (ISO 13400-2) |
+| [`ace-can`](crates/ace-can) | [![ace-can version](https://img.shields.io/crates/v/ace-can)](https://crates.io/crates/ace-can) | [![ace-can docs](https://img.shields.io/docsrs/ace-can)](https://docs.rs/ace-can) | [![ace-can coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-can)](https://app.codecov.io/gh/oxibus/ace/components) | ISO-TP reassembler and segmenter (ISO 15765-2) |
+| [`ace-server`](crates/ace-server) | [![ace-server version](https://img.shields.io/crates/v/ace-server)](https://crates.io/crates/ace-server) | [![ace-server docs](https://img.shields.io/docsrs/ace-server)](https://docs.rs/ace-server) | [![ace-server coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-server)](https://app.codecov.io/gh/oxibus/ace/components) | UDS ECU server state machine: sessions, security access, timing, NRCs |
+| [`ace-client`](crates/ace-client) | [![ace-client version](https://img.shields.io/crates/v/ace-client)](https://crates.io/crates/ace-client) | [![ace-client docs](https://img.shields.io/docsrs/ace-client)](https://docs.rs/ace-client) | [![ace-client coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-client)](https://app.codecov.io/gh/oxibus/ace/components) | UDS tester client state machine |
+| [`ace-gateway`](crates/ace-gateway) | [![ace-gateway version](https://img.shields.io/crates/v/ace-gateway)](https://crates.io/crates/ace-gateway) | [![ace-gateway docs](https://img.shields.io/docsrs/ace-gateway)](https://docs.rs/ace-gateway) | [![ace-gateway coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-gateway)](https://app.codecov.io/gh/oxibus/ace/components) | DoIP gateway, ISO-TP bridge node and DoIP tester |
+| [`ace-sim`](crates/ace-sim) | [![ace-sim version](https://img.shields.io/crates/v/ace-sim)](https://crates.io/crates/ace-sim) | [![ace-sim docs](https://img.shields.io/docsrs/ace-sim)](https://docs.rs/ace-sim) | [![ace-sim coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-sim)](https://app.codecov.io/gh/oxibus/ace/components) | Deterministic simulation: injected time, randomness and fault injection |
+| [`ace-api`](crates/ace-api) | [![ace-api version](https://img.shields.io/crates/v/ace-api)](https://crates.io/crates/ace-api) | [![ace-api docs](https://img.shields.io/docsrs/ace-api)](https://docs.rs/ace-api) | [![ace-api coverage](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-api)](https://app.codecov.io/gh/oxibus/ace/components) | Batteries-included facade re-exporting the whole stack (alloc-enabled, not for embedded) |
+| [`ace-transport`](crates/ace-transport) | | | | Production OS transport (std, TCP/UDP); not published |
+| [`ace-tests`](crates/ace-tests) | | | | Deterministic-simulation property tests for the full stack; not published |
 
 Not every consumer needs all of it. See
 [`docs/consumer-subsets.md`](docs/consumer-subsets.md) for the verified minimal
