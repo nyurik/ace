@@ -386,6 +386,11 @@ pub struct UdsServer<
     /// `handle` call answers rather than falling silent.
     inbound: AddressMode,
     outbox: Vec<(NodeAddress, Vec<u8, MAX_FRAME>), MAX_OUTBOX>,
+
+    /// How long before the response-pending timeout runs out a repeated `0x78` is sent. `None`
+    /// uses the default (a tenth of the timeout, at most 500 ms). See
+    /// [`Self::with_response_pending_margin`].
+    pending_margin: Option<Duration>,
 }
 
 // Written by hand, not derived. The derive would need `H: Format` and `S: Format`, which every
@@ -500,7 +505,26 @@ where
             pending: None,
             inbound: AddressMode::Physical,
             outbox: Vec::new(),
+            pending_margin: None,
         }
+    }
+
+    /// Sets how long before the response-pending timeout runs out the server repeats `0x78` for
+    /// a request still in progress.
+    ///
+    /// The response-pending timeout (ISO 14229-1 P2*Server_max) is how long the client waits
+    /// for the final response after a `0x78`; the client restarts it when a `0x78` *arrives*. A
+    /// repeat sent at the moment the timeout expires on the server reaches the client after
+    /// transport latency and the application's tick period, i.e. after the client may already
+    /// have given up. The repeat is therefore sent `margin` early.
+    ///
+    /// The margin is limited to half of the active session's response-pending timeout, so the
+    /// server never sends more than about two `0x78` per timeout period. The default, used when
+    /// this is not called, is a tenth of the timeout, at most 500 ms. `Duration::ZERO` repeats
+    /// exactly when the timeout expires, which was the behaviour before this setting existed.
+    pub fn with_response_pending_margin(mut self, margin: Duration) -> Self {
+        self.pending_margin = Some(margin);
+        self
     }
 
     // region: SimNode surface
@@ -759,24 +783,27 @@ where
         self.dispatch_periodic(now)
     }
 
-    /// Re-sends `0x78` when the P2* budget for a pending request runs out.
+    /// Re-sends `0x78` shortly before the response-pending timeout for a pending request runs
+    /// out (see [`Self::with_response_pending_margin`]).
     ///
-    /// ISO 14229-1 permits repeated response-pending messages, each restarting P2*. Without
+    /// ISO 14229-1 permits repeated response-pending messages, each restarting the timeout. Without
     /// this the client's extended deadline would expire while the server was still working,
     /// and the client would declare a timeout on a request the server fully intends to
     /// answer - the exact confusion `0x78` exists to prevent.
     fn refresh_pending(&mut self, now: Instant) -> Result<(), ServerError<H::Error>> {
+        let margin = self.pending_margin();
         let Some(pending) = self.pending.as_ref() else {
             return Ok(());
         };
 
-        if now < pending.deadline {
+        // Sent `margin` early, so it reaches the client before its timeout runs out.
+        if now < pending.deadline - margin {
             return Ok(());
         }
 
         let dst = pending.dst.clone();
         let sid = pending.sid;
-        let next_deadline = now + self.p2_extended();
+        let next_deadline = now + self.pending_timeout();
 
         if let Some(pending) = self.pending.as_mut() {
             pending.deadline = next_deadline;
@@ -988,13 +1015,28 @@ where
         self.nrc_raw(dst, request_sid, nrc_byte, _now)
     }
 
-    /// The P2* budget for the active session, defaulting to this server's configured value.
-    fn p2_extended(&self) -> Duration {
+    /// The response-pending timeout (P2*) for the active session, defaulting to this server's
+    /// configured value.
+    fn pending_timeout(&self) -> Duration {
         self.config
             .find_session(self.session.session_type)
             .map(|s| s.p2_extended_timeout)
             .unwrap_or(Duration::from_millis(DEFAULT_P2_EXT))
     }
+
+    /// How long before the response-pending deadline a repeated `0x78` is due: the configured
+    /// margin (default: a tenth of the timeout, at most 500 ms), limited to half of the timeout.
+    fn pending_margin(&self) -> Duration {
+        let timeout = self.pending_timeout().as_micros();
+        let margin = match self.pending_margin {
+            Some(margin) => margin.as_micros(),
+            None => (timeout / 10).min(Self::DEFAULT_PENDING_MARGIN_CAP.as_micros()),
+        };
+        Duration::from_micros(margin.min(timeout / 2))
+    }
+
+    /// Upper bound of the default [`Self::pending_margin`].
+    const DEFAULT_PENDING_MARGIN_CAP: Duration = Duration::from_millis(500);
 
     /// Records that a request is still being worked on and tells the client so.
     fn begin_pending(
@@ -1007,7 +1049,7 @@ where
         self.pending = Some(PendingRequest {
             dst: dst.clone(),
             sid: request_sid,
-            deadline: now + self.p2_extended(),
+            deadline: now + self.pending_timeout(),
             on_success,
         });
 
