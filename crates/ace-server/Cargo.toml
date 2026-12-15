@@ -19,6 +19,6 @@ defmt = ["dep:defmt", "ace-core/defmt", "ace-uds/defmt", "ace-proto/defmt"]
 
 [dependencies]
 ace-core.workspace = true
-ace-uds.workspace = true
 ace-proto.workspace = true
+ace-uds.workspace = true
 defmt = { workspace = true, optional = true }

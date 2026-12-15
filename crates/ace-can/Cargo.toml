@@ -20,8 +20,8 @@ defmt = ["dep:defmt", "ace-core/defmt", "ace-proto/defmt", "heapless/defmt"]
 [dependencies]
 ace-core.workspace = true
 ace-proto.workspace = true
-heapless.workspace = true
 defmt = { workspace = true, optional = true }
+heapless.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

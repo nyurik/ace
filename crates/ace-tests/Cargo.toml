@@ -15,23 +15,23 @@ publish = false
 [features]
 default = ["alloc"]
 alloc = [
-	"ace-core/alloc",
-	"ace-can/alloc",
-	"ace-doip/alloc",
-	"ace-sim/alloc",
-	"ace-client/alloc",
-	"ace-server/alloc",
-	"ace-gateway/alloc",
+    "ace-core/alloc",
+    "ace-can/alloc",
+    "ace-doip/alloc",
+    "ace-sim/alloc",
+    "ace-client/alloc",
+    "ace-server/alloc",
+    "ace-gateway/alloc",
 ]
 
 [dependencies]
-ace-core.workspace = true
 ace-can.workspace = true
-ace-doip.workspace = true
-ace-sim.workspace = true
 ace-client.workspace = true
-ace-server.workspace = true
+ace-core.workspace = true
+ace-doip.workspace = true
 ace-gateway.workspace = true
+ace-server.workspace = true
+ace-sim.workspace = true
 heapless.workspace = true
 
 [dev-dependencies]

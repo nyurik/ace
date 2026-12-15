@@ -14,20 +14,26 @@ categories = ["development-tools", "network-programming", "automotive"]
 [features]
 default = []
 serde = ["dep:serde"]
-alloc = ["ace-core/alloc", "ace-proto/alloc", "dep:bytes", "ace-macros/alloc", "defmt?/alloc"]
+alloc = [
+    "ace-core/alloc",
+    "ace-proto/alloc",
+    "dep:bytes",
+    "ace-macros/alloc",
+    "defmt?/alloc",
+]
 std = ["alloc", "ace-core/std", "ace-proto/std", "bytes?/std"]
 defmt = ["dep:defmt", "ace-core/defmt", "ace-proto/defmt", "heapless/defmt"]
 
 [dependencies]
-ace-macros.workspace = true
 ace-core.workspace = true
+ace-macros.workspace = true
 ace-proto.workspace = true
-heapless.workspace = true
 bytes = { workspace = true, optional = true }
-serde = { workspace = true, optional = true, features = ["derive"] }
 defmt = { workspace = true, optional = true }
+heapless.workspace = true
+serde = { workspace = true, optional = true, features = ["derive"] }
 
 [dev-dependencies]
-bytes.workspace = true
 ace-core.workspace = true
+bytes.workspace = true
 proptest.workspace = true

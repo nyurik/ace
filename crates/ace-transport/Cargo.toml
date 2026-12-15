@@ -5,11 +5,11 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 
+[[example]]
+name = "connect_to_vehicle"
+
 [dependencies]
 aced.workspace = true
 
 [dev-dependencies]
 aced.workspace = true
-
-[[example]]
-name = "connect_to_vehicle"

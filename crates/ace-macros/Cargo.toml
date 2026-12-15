@@ -23,9 +23,8 @@ proc-macro2.workspace = true
 quote.workspace = true
 syn.workspace = true
 
-
 [dev-dependencies]
-trybuild.workspace = true
 ace-core.workspace = true
-heapless.workspace = true
 bytes.workspace = true
+heapless.workspace = true
+trybuild.workspace = true

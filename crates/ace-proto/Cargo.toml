@@ -19,5 +19,5 @@ defmt = ["dep:defmt", "heapless/defmt", "ace-core/defmt"]
 
 [dependencies]
 ace-core.workspace = true
-heapless.workspace = true
 defmt = { workspace = true, optional = true }
+heapless.workspace = true
