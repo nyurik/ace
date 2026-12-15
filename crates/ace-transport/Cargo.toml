@@ -6,10 +6,10 @@ rust-version = "1.88"
 publish = false
 
 [dependencies]
-aced = { workspace = true }
+aced.workspace = true
 
 [dev-dependencies]
-aced = { workspace = true }
+aced.workspace = true
 
 [[example]]
 name = "connect_to_vehicle"

@@ -119,6 +119,8 @@ udeps:  (cargo-install 'cargo-udeps')
 update:  (cargo-install 'cargo-upgrade' 'cargo-edit')
     cargo upgrade --incompatible --compatible ignore
     cargo update
+    # ci/panic-check is a standalone workspace with its own lock, and CI builds it with --locked
+    cargo update --manifest-path ci/panic-check/Cargo.toml
 
 # Fail in CI mode if the working tree is dirty
 [private]

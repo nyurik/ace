@@ -25,14 +25,14 @@ alloc = [
 ]
 
 [dependencies]
-ace-core = { workspace = true }
-ace-can = { workspace = true }
-ace-doip = { workspace = true }
-ace-sim = { workspace = true }
-ace-client = { workspace = true }
-ace-server = { workspace = true }
-ace-gateway = { workspace = true }
-heapless = { workspace = true }
+ace-core.workspace = true
+ace-can.workspace = true
+ace-doip.workspace = true
+ace-sim.workspace = true
+ace-client.workspace = true
+ace-server.workspace = true
+ace-gateway.workspace = true
+heapless.workspace = true
 
 [dev-dependencies]
-proptest = { workspace = true }
+proptest.workspace = true
