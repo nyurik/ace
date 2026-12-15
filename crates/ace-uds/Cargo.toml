@@ -19,15 +19,15 @@ std = ["alloc", "ace-core/std", "ace-proto/std", "bytes?/std"]
 defmt = ["dep:defmt", "ace-core/defmt", "ace-proto/defmt", "heapless/defmt"]
 
 [dependencies]
-ace-macros = { workspace = true }
-ace-core = { workspace = true }
-ace-proto = { workspace = true }
-heapless = { workspace = true }
+ace-macros.workspace = true
+ace-core.workspace = true
+ace-proto.workspace = true
+heapless.workspace = true
 bytes = { workspace = true, optional = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
 defmt = { workspace = true, optional = true }
 
 [dev-dependencies]
-bytes = { workspace = true }
-ace-core = { workspace = true }
-proptest = { workspace = true }
+bytes.workspace = true
+ace-core.workspace = true
+proptest.workspace = true

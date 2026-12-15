@@ -10,6 +10,6 @@ alloc = ["ace-core/alloc"]
 
 [dependencies]
 ace-macros = { path = ".." }
-ace-core = { workspace = true }
-heapless = { workspace = true }
-bytes = { workspace = true }
+ace-core.workspace = true
+heapless.workspace = true
+bytes.workspace = true

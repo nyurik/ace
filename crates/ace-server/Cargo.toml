@@ -18,7 +18,7 @@ std = ["alloc", "ace-core/std", "ace-uds/std"]
 defmt = ["dep:defmt", "ace-core/defmt", "ace-uds/defmt", "ace-proto/defmt"]
 
 [dependencies]
-ace-core = { workspace = true }
-ace-uds = { workspace = true }
-ace-proto = { workspace = true }
+ace-core.workspace = true
+ace-uds.workspace = true
+ace-proto.workspace = true
 defmt = { workspace = true, optional = true }

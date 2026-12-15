@@ -17,4 +17,4 @@ alloc = ["ace-core/alloc"]
 std = ["alloc", "ace-core/std"]
 
 [dependencies]
-ace-core = { workspace = true }
+ace-core.workspace = true

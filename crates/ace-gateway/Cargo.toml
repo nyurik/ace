@@ -34,14 +34,14 @@ defmt = [
 ]
 
 [dependencies]
-ace-doip = { workspace = true }
-ace-can = { workspace = true }
-ace-proto = { workspace = true }
-ace-core = { workspace = true }
-ace-macros = { workspace = true }
-ace-client = { workspace = true }
-ace-server = { workspace = true }
+ace-doip.workspace = true
+ace-can.workspace = true
+ace-proto.workspace = true
+ace-core.workspace = true
+ace-macros.workspace = true
+ace-client.workspace = true
+ace-server.workspace = true
 defmt = { workspace = true, optional = true }
 
 [dev-dependencies]
-heapless = { workspace = true }
+heapless.workspace = true
