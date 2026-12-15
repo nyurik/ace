@@ -272,6 +272,26 @@ fn a_second_request_while_pending_is_refused() {
     );
 }
 
+/// A suppressed TesterPresent (`3E 80`) while a request is pending keeps the session alive and
+/// gets no answer, physically or functionally addressed.
+#[test]
+fn a_suppressed_tester_present_while_pending_is_accepted_silently() {
+    let mut s = server();
+    read_did(&mut s, PHYSICAL);
+    let _ = out(&mut s);
+
+    for dst in [FUNCTIONAL, PHYSICAL] {
+        let frame = InboundFrame::new(
+            NodeAddress(TESTER),
+            NodeAddress(u32::from(dst)),
+            &[0x3E, 0x80],
+        );
+        s.handle(&frame, Instant::ZERO).expect("handled");
+        assert!(out(&mut s).is_empty(), "no busyRepeatRequest for 3E 80");
+    }
+    assert!(s.has_pending_request(), "the pending request is unaffected");
+}
+
 // endregion: One request at a time
 
 // region: Precedence over both suppression rules

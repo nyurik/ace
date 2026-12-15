@@ -597,7 +597,14 @@ where
         // UDS allows one request at a time on a physical connection. Accepting a second
         // while a response is still pending would leave two requests competing for one
         // pending slot, and the first - already promised an answer - would never get one.
+        //
+        // A TesterPresent with the suppress bit (`3E 80`) is the exception: testers keep sending it,
+        // usually functionally, to hold the session while a long request runs. It only refreshes
+        // the session timer (done above) and gets no answer, as it would without a pending request.
         if self.pending.is_some() {
+            if data == [0x3E, 0x80] {
+                return Ok(());
+            }
             let sid = data.first().copied().unwrap_or(0);
             return self.nrc_raw_unconditional(
                 &frame.dst.clone(),
