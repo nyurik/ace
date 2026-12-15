@@ -1,0 +1,268 @@
+# Ported from can-iso-tp 0.3.0 (https://github.com/conroy-cheers/can-iso-tp), tests/integration.rs, MIT OR Apache-2.0.
+# Copyright the can-iso-tp authors.
+# The cases are re-expressed against ace-can's sans-IO API (PCI bytes only, synthetic data, no CAN
+# IDs). Where ace-can behaves differently from can-iso-tp, the step is marked `differs from can-iso-tp`.
+
+
+config addressing=normal bs=0 stmin=0 rx_buf=4095 tx_buf=4095 frame=8
+
+case single_frame_roundtrip
+0  send 01 02 03 04  -> ok
+0  tx  -> frame 04 01 02 03 04
+0  rx 04 01 02 03 04  -> complete 01 02 03 04
+
+config addressing=normal bs=4
+
+case multi_frame_flow_control_path: 20 bytes, BS 4
+0  send seq:20  -> ok
+0  tx  -> frame 10 14 00 01 02 03 04 05
+0  rx 10 14 00 01 02 03 04 05  -> fc 30 04 00
+0  fc 30 04 00  -> ok
+0  tx  -> frame 21 06 07 08 09 0A 0B 0C
+0  rx 21 06 07 08 09 0A 0B 0C  -> progress
+0  tx  -> frame 22 0D 0E 0F 10 11 12 13
+0  rx 22 0D 0E 0F 10 11 12 13  -> complete seq:20
+0  tx  -> done
+
+config bs=8
+
+case long_payload_over_multiple_nodes: 200 bytes, BS 8 (one receiver)
+0  send seq:200  -> ok
+0  tx  -> frame 10 C8 00 01 02 03 04 05
+0  rx 10 C8 00 01 02 03 04 05  -> fc 30 08 00
+0  fc 30 08 00  -> ok
+0  tx  -> frame 21 06 07 08 09 0A 0B 0C
+0  rx 21 06 07 08 09 0A 0B 0C  -> progress
+0  tx  -> frame 22 0D 0E 0F 10 11 12 13
+0  rx 22 0D 0E 0F 10 11 12 13  -> progress
+0  tx  -> frame 23 14 15 16 17 18 19 1A
+0  rx 23 14 15 16 17 18 19 1A  -> progress
+0  tx  -> frame 24 1B 1C 1D 1E 1F 20 21
+0  rx 24 1B 1C 1D 1E 1F 20 21  -> progress
+0  tx  -> frame 25 22 23 24 25 26 27 28
+0  rx 25 22 23 24 25 26 27 28  -> progress
+0  tx  -> frame 26 29 2A 2B 2C 2D 2E 2F
+0  rx 26 29 2A 2B 2C 2D 2E 2F  -> progress
+0  tx  -> frame 27 30 31 32 33 34 35 36
+0  rx 27 30 31 32 33 34 35 36  -> progress
+0  tx  -> frame 28 37 38 39 3A 3B 3C 3D
+0  rx 28 37 38 39 3A 3B 3C 3D  -> fc 30 08 00
+0  tx  -> wait_fc
+0  fc 30 08 00  -> ok
+0  tx  -> frame 29 3E 3F 40 41 42 43 44
+0  rx 29 3E 3F 40 41 42 43 44  -> progress
+0  tx  -> frame 2A 45 46 47 48 49 4A 4B
+0  rx 2A 45 46 47 48 49 4A 4B  -> progress
+0  tx  -> frame 2B 4C 4D 4E 4F 50 51 52
+0  rx 2B 4C 4D 4E 4F 50 51 52  -> progress
+0  tx  -> frame 2C 53 54 55 56 57 58 59
+0  rx 2C 53 54 55 56 57 58 59  -> progress
+0  tx  -> frame 2D 5A 5B 5C 5D 5E 5F 60
+0  rx 2D 5A 5B 5C 5D 5E 5F 60  -> progress
+0  tx  -> frame 2E 61 62 63 64 65 66 67
+0  rx 2E 61 62 63 64 65 66 67  -> progress
+0  tx  -> frame 2F 68 69 6A 6B 6C 6D 6E
+0  rx 2F 68 69 6A 6B 6C 6D 6E  -> progress
+0  tx  -> frame 20 6F 70 71 72 73 74 75
+0  rx 20 6F 70 71 72 73 74 75  -> fc 30 08 00
+0  tx  -> wait_fc
+0  fc 30 08 00  -> ok
+0  tx  -> frame 21 76 77 78 79 7A 7B 7C
+0  rx 21 76 77 78 79 7A 7B 7C  -> progress
+0  tx  -> frame 22 7D 7E 7F 80 81 82 83
+0  rx 22 7D 7E 7F 80 81 82 83  -> progress
+0  tx  -> frame 23 84 85 86 87 88 89 8A
+0  rx 23 84 85 86 87 88 89 8A  -> progress
+0  tx  -> frame 24 8B 8C 8D 8E 8F 90 91
+0  rx 24 8B 8C 8D 8E 8F 90 91  -> progress
+0  tx  -> frame 25 92 93 94 95 96 97 98
+0  rx 25 92 93 94 95 96 97 98  -> progress
+0  tx  -> frame 26 99 9A 9B 9C 9D 9E 9F
+0  rx 26 99 9A 9B 9C 9D 9E 9F  -> progress
+0  tx  -> frame 27 A0 A1 A2 A3 A4 A5 A6
+0  rx 27 A0 A1 A2 A3 A4 A5 A6  -> progress
+0  tx  -> frame 28 A7 A8 A9 AA AB AC AD
+0  rx 28 A7 A8 A9 AA AB AC AD  -> fc 30 08 00
+0  tx  -> wait_fc
+0  fc 30 08 00  -> ok
+0  tx  -> frame 29 AE AF B0 B1 B2 B3 B4
+0  rx 29 AE AF B0 B1 B2 B3 B4  -> progress
+0  tx  -> frame 2A B5 B6 B7 B8 B9 BA BB
+0  rx 2A B5 B6 B7 B8 B9 BA BB  -> progress
+0  tx  -> frame 2B BC BD BE BF C0 C1 C2
+0  rx 2B BC BD BE BF C0 C1 C2  -> progress
+0  tx  -> frame 2C C3 C4 C5 C6 C7
+0  rx 2C C3 C4 C5 C6 C7  -> complete seq:200
+0  tx  -> done
+
+config bs=4
+
+case back_to_back_long_messages: 120 then 140 bytes, BS 4
+0  send seq:120  -> ok
+0  tx  -> frame 10 78 00 01 02 03 04 05
+0  rx 10 78 00 01 02 03 04 05  -> fc 30 04 00
+0  fc 30 04 00  -> ok
+0  tx  -> frame 21 06 07 08 09 0A 0B 0C
+0  rx 21 06 07 08 09 0A 0B 0C  -> progress
+0  tx  -> frame 22 0D 0E 0F 10 11 12 13
+0  rx 22 0D 0E 0F 10 11 12 13  -> progress
+0  tx  -> frame 23 14 15 16 17 18 19 1A
+0  rx 23 14 15 16 17 18 19 1A  -> progress
+0  tx  -> frame 24 1B 1C 1D 1E 1F 20 21
+0  rx 24 1B 1C 1D 1E 1F 20 21  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 25 22 23 24 25 26 27 28
+0  rx 25 22 23 24 25 26 27 28  -> progress
+0  tx  -> frame 26 29 2A 2B 2C 2D 2E 2F
+0  rx 26 29 2A 2B 2C 2D 2E 2F  -> progress
+0  tx  -> frame 27 30 31 32 33 34 35 36
+0  rx 27 30 31 32 33 34 35 36  -> progress
+0  tx  -> frame 28 37 38 39 3A 3B 3C 3D
+0  rx 28 37 38 39 3A 3B 3C 3D  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 29 3E 3F 40 41 42 43 44
+0  rx 29 3E 3F 40 41 42 43 44  -> progress
+0  tx  -> frame 2A 45 46 47 48 49 4A 4B
+0  rx 2A 45 46 47 48 49 4A 4B  -> progress
+0  tx  -> frame 2B 4C 4D 4E 4F 50 51 52
+0  rx 2B 4C 4D 4E 4F 50 51 52  -> progress
+0  tx  -> frame 2C 53 54 55 56 57 58 59
+0  rx 2C 53 54 55 56 57 58 59  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 2D 5A 5B 5C 5D 5E 5F 60
+0  rx 2D 5A 5B 5C 5D 5E 5F 60  -> progress
+0  tx  -> frame 2E 61 62 63 64 65 66 67
+0  rx 2E 61 62 63 64 65 66 67  -> progress
+0  tx  -> frame 2F 68 69 6A 6B 6C 6D 6E
+0  rx 2F 68 69 6A 6B 6C 6D 6E  -> progress
+0  tx  -> frame 20 6F 70 71 72 73 74 75
+0  rx 20 6F 70 71 72 73 74 75  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 21 76 77
+0  rx 21 76 77  -> complete seq:120
+0  tx  -> done
+0  send 78 79 7A 7B 7C 7D 7E 7F 80 81 82 83 84 85 86 87 88 89 8A 8B 8C 8D 8E 8F 90 91 92 93 94 95 96 97 98 99 9A 9B 9C 9D 9E 9F A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 BA BB BC BD BE BF C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD CE CF D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD DE DF E0 E1 E2 E3 E4 E5 E6 E7 E8 E9 EA EB EC ED EE EF F0 F1 F2 F3 F4 F5 F6 F7 F8 F9 FA FB FC FD FE FF 00 01 02 03  -> ok
+0  tx  -> frame 10 8C 78 79 7A 7B 7C 7D
+0  rx 10 8C 78 79 7A 7B 7C 7D  -> fc 30 04 00
+0  fc 30 04 00  -> ok
+0  tx  -> frame 21 7E 7F 80 81 82 83 84
+0  rx 21 7E 7F 80 81 82 83 84  -> progress
+0  tx  -> frame 22 85 86 87 88 89 8A 8B
+0  rx 22 85 86 87 88 89 8A 8B  -> progress
+0  tx  -> frame 23 8C 8D 8E 8F 90 91 92
+0  rx 23 8C 8D 8E 8F 90 91 92  -> progress
+0  tx  -> frame 24 93 94 95 96 97 98 99
+0  rx 24 93 94 95 96 97 98 99  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 25 9A 9B 9C 9D 9E 9F A0
+0  rx 25 9A 9B 9C 9D 9E 9F A0  -> progress
+0  tx  -> frame 26 A1 A2 A3 A4 A5 A6 A7
+0  rx 26 A1 A2 A3 A4 A5 A6 A7  -> progress
+0  tx  -> frame 27 A8 A9 AA AB AC AD AE
+0  rx 27 A8 A9 AA AB AC AD AE  -> progress
+0  tx  -> frame 28 AF B0 B1 B2 B3 B4 B5
+0  rx 28 AF B0 B1 B2 B3 B4 B5  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 29 B6 B7 B8 B9 BA BB BC
+0  rx 29 B6 B7 B8 B9 BA BB BC  -> progress
+0  tx  -> frame 2A BD BE BF C0 C1 C2 C3
+0  rx 2A BD BE BF C0 C1 C2 C3  -> progress
+0  tx  -> frame 2B C4 C5 C6 C7 C8 C9 CA
+0  rx 2B C4 C5 C6 C7 C8 C9 CA  -> progress
+0  tx  -> frame 2C CB CC CD CE CF D0 D1
+0  rx 2C CB CC CD CE CF D0 D1  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 2D D2 D3 D4 D5 D6 D7 D8
+0  rx 2D D2 D3 D4 D5 D6 D7 D8  -> progress
+0  tx  -> frame 2E D9 DA DB DC DD DE DF
+0  rx 2E D9 DA DB DC DD DE DF  -> progress
+0  tx  -> frame 2F E0 E1 E2 E3 E4 E5 E6
+0  rx 2F E0 E1 E2 E3 E4 E5 E6  -> progress
+0  tx  -> frame 20 E7 E8 E9 EA EB EC ED
+0  rx 20 E7 E8 E9 EA EB EC ED  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 21 EE EF F0 F1 F2 F3 F4
+0  rx 21 EE EF F0 F1 F2 F3 F4  -> progress
+0  tx  -> frame 22 F5 F6 F7 F8 F9 FA FB
+0  rx 22 F5 F6 F7 F8 F9 FA FB  -> progress
+0  tx  -> frame 23 FC FD FE FF 00 01 02
+0  rx 23 FC FD FE FF 00 01 02  -> progress
+0  tx  -> frame 24 03
+0  rx 24 03  -> complete 78 79 7A 7B 7C 7D 7E 7F 80 81 82 83 84 85 86 87 88 89 8A 8B 8C 8D 8E 8F 90 91 92 93 94 95 96 97 98 99 9A 9B 9C 9D 9E 9F A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 BA BB BC BD BE BF C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD CE CF D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD DE DF E0 E1 E2 E3 E4 E5 E6 E7 E8 E9 EA EB EC ED EE EF F0 F1 F2 F3 F4 F5 F6 F7 F8 F9 FA FB FC FD FE FF 00 01 02 03
+0  tx  -> done
+
+case blocking_multi_frame_roundtrip: 96 bytes, BS 4
+0  send seq:96  -> ok
+0  tx  -> frame 10 60 00 01 02 03 04 05
+0  rx 10 60 00 01 02 03 04 05  -> fc 30 04 00
+0  fc 30 04 00  -> ok
+0  tx  -> frame 21 06 07 08 09 0A 0B 0C
+0  rx 21 06 07 08 09 0A 0B 0C  -> progress
+0  tx  -> frame 22 0D 0E 0F 10 11 12 13
+0  rx 22 0D 0E 0F 10 11 12 13  -> progress
+0  tx  -> frame 23 14 15 16 17 18 19 1A
+0  rx 23 14 15 16 17 18 19 1A  -> progress
+0  tx  -> frame 24 1B 1C 1D 1E 1F 20 21
+0  rx 24 1B 1C 1D 1E 1F 20 21  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 25 22 23 24 25 26 27 28
+0  rx 25 22 23 24 25 26 27 28  -> progress
+0  tx  -> frame 26 29 2A 2B 2C 2D 2E 2F
+0  rx 26 29 2A 2B 2C 2D 2E 2F  -> progress
+0  tx  -> frame 27 30 31 32 33 34 35 36
+0  rx 27 30 31 32 33 34 35 36  -> progress
+0  tx  -> frame 28 37 38 39 3A 3B 3C 3D
+0  rx 28 37 38 39 3A 3B 3C 3D  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 29 3E 3F 40 41 42 43 44
+0  rx 29 3E 3F 40 41 42 43 44  -> progress
+0  tx  -> frame 2A 45 46 47 48 49 4A 4B
+0  rx 2A 45 46 47 48 49 4A 4B  -> progress
+0  tx  -> frame 2B 4C 4D 4E 4F 50 51 52
+0  rx 2B 4C 4D 4E 4F 50 51 52  -> progress
+0  tx  -> frame 2C 53 54 55 56 57 58 59
+0  rx 2C 53 54 55 56 57 58 59  -> fc 30 04 00
+0  tx  -> wait_fc
+0  fc 30 04 00  -> ok
+0  tx  -> frame 2D 5A 5B 5C 5D 5E 5F
+0  rx 2D 5A 5B 5C 5D 5E 5F  -> complete seq:96
+0  tx  -> done
+
+config bs=4 rx_buf=16
+case blocking_send_and_recv_report_overflow
+0  send seq:32  -> ok
+0  tx  -> frame 10 20 00 01 02 03 04 05
+# differs from can-iso-tp: its receiver also fails with RxOverflow. ace-can returns the overflow
+# flow control (BS and STmin 0 even though the receiver is configured with BS 4) and no error.
+0  rx 10 20 00 01 02 03 04 05  -> fc 32 00 00
+# differs from can-iso-tp: Overflow on the sender side. ace-can reports PayloadTooLarge.
+0  fc 32 00 00  -> err PayloadTooLarge
+# The receiver dropped the message: the consecutive frames that follow are unexpected.
+0  rx 21 06 07 08 09 0A 0B 0C  -> err UnexpectedConsecutiveFrame
+
+config bs=4 rx_buf=4095 n_as=50 n_bs=50
+case blocking_send_times_out_without_receiver_polling: frame never confirmed
+0  send seq:64  -> ok
+0  tx  -> frame 10 40 00 01 02 03 04 05
+0  poll_tx  -> ok
+49  poll_tx  -> ok
+# differs from can-iso-tp: it reports N_As here only because the mock bus never confirms the
+# frame. ace-can runs N_As and N_Bs separately: N_As until frame_confirmed, then N_Bs.
+50  poll_tx  -> err TimeoutNAs
+
+case blocking_send_times_out_without_receiver_polling: frame confirmed, no flow control
+0  send seq:64  -> ok
+0  tx  -> frame 10 40 00 01 02 03 04 05
+1  confirm  -> ok
+50  poll_tx  -> ok
+51  poll_tx  -> err TimeoutNBs

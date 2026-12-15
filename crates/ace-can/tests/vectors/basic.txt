@@ -1,0 +1,14 @@
+# Basic receive and send paths (normal addressing, classic CAN).
+
+case single frame
+0   rx 02 3E 00                      -> complete 3E 00
+
+case two-frame receive
+0   rx 10 0A 00 01 02 03 04 05       -> fc 30 00 00
+1   rx 21 06 07 08 09                -> complete seq:10
+
+case two-frame send with STmin
+0   send seq:10                      -> ok
+0   tx                               -> frame 10 0A 00 01 02 03 04 05
+1   fc 30 00 05                      -> ok
+1   tx                               -> frame 21 06 07 08 09

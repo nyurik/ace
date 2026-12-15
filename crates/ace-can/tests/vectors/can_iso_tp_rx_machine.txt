@@ -1,0 +1,64 @@
+# Ported from can-iso-tp 0.3.0 (https://github.com/conroy-cheers/can-iso-tp), tests/rx_machine.rs, MIT OR Apache-2.0.
+# Copyright the can-iso-tp authors.
+# The cases are re-expressed against ace-can's sans-IO API (PCI bytes only, synthetic data, no CAN
+# IDs). Where ace-can behaves differently from can-iso-tp, the step is marked `differs from can-iso-tp`.
+
+
+config addressing=normal bs=0 stmin=0 rx_buf=4095
+case rx_machine_borrowed_buffer_happy_path_and_helpers
+0  rx 02 AA BB  -> complete AA BB
+# After completion the reassembler is idle again: a consecutive frame is unexpected.
+0  rx 21 00  -> err UnexpectedConsecutiveFrame
+0  reset_rx  -> ok
+0  rx 02 AA BB  -> complete AA BB
+
+config rx_buf=16
+case rx_machine_reports_errors_for_unexpected_or_overflow_pdus: SF while receiving
+0  rx 10 0A 01 02 03 04 05 06  -> fc 30 00 00
+# differs from can-iso-tp: it reports UnexpectedPdu for an SF while a reception is running and
+# keeps the reception. ace-can delivers the SF and drops the reception, as ISO 15765-2 does
+# (an SF interrupts a running reception and is processed as a new message).
+0  rx 01 00  -> complete 00
+0  rx 21 07 08 09 0A  -> err UnexpectedConsecutiveFrame
+
+case rx_machine_reports_errors_for_unexpected_or_overflow_pdus: SF longer than the buffer
+# The buffer is 16 bytes. A classic SF cannot exceed it, so the CAN FD escape form (SF_DL 17) is used.
+0  rx 00 11 fill:17:00  -> err PayloadTooLarge
+
+case rx_machine_reports_errors_for_unexpected_or_overflow_pdus: FF restarts the reception
+0  rx 10 0C 11 11 11 11 11 11  -> fc 30 00 00
+0  rx 10 0A 22 22 22 22 22 22  -> aborted 30 00 00
+0  rx 21 33 33 33 33  -> complete 22 22 22 22 22 22 33 33 33 33
+
+case rx_machine_reports_errors_for_unexpected_or_overflow_pdus: CF while idle
+0  rx 21 00  -> err UnexpectedConsecutiveFrame
+
+case rx_machine_reports_errors_for_unexpected_or_overflow_pdus: FF shorter than a single frame
+# differs from can-iso-tp: it accepts an FF with FF_DL 2 (and sends a flow control), then rejects
+# the CF with a bad sequence number. ace-can refuses the FF itself: a message that fits in a
+# single frame must not use a first frame (ISO 15765-2).
+0  rx 10 02 AA AA AA AA AA AA  -> err InvalidLength
+0  rx 22 00  -> err UnexpectedConsecutiveFrame
+
+case rx_machine_reports_errors_for_unexpected_or_overflow_pdus: bad sequence number
+0  rx 10 0A AA AA AA AA AA AA  -> fc 30 00 00
+0  rx 22 00 00 00 00  -> err SequenceError { expected: 1, actual: 2 }
+
+config rx_buf=4095
+case rx_buffer_owned_as_ref_and_as_mut_paths_are_exercised
+0  rx 02 AA BB  -> complete AA BB
+
+config bs=34 stmin=50
+case rx_machine_flow_control_uses_runtime_rx_flow_control
+0  rx 10 14 11 11 11 11 11 11  -> fc 30 22 32
+
+config bs=2 stmin=0
+case rx_machine_flow_control_picks_up_updates_at_block_boundaries: static block size 2
+# can-iso-tp changes the advertised BS and STmin between two frames. The runner cannot change
+# the configuration within a case, so only the fixed-parameter block boundary is ported.
+0  rx 10 1E AA AA AA AA AA AA  -> fc 30 02 00
+0  rx 21 BB BB BB BB BB BB BB  -> progress
+0  rx 22 CC CC CC CC CC CC CC  -> fc 30 02 00
+0  rx 23 DD DD DD DD DD DD DD  -> progress
+# Completion wins over the block boundary: no flow control after the last frame.
+0  rx 24 EE EE EE  -> complete fill:6:AA fill:7:BB fill:7:CC fill:7:DD fill:3:EE

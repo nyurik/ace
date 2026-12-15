@@ -1,0 +1,21 @@
+# Ported from can-iso-tp 0.3.0 (https://github.com/conroy-cheers/can-iso-tp), tests/demux_uds.rs, MIT OR Apache-2.0.
+# Copyright the can-iso-tp authors.
+# The cases are re-expressed against ace-can's sans-IO API (PCI bytes only, synthetic data, no CAN
+# IDs). Where ace-can behaves differently from can-iso-tp, the step is marked `differs from can-iso-tp`.
+
+# The source tests demultiplex by 29-bit CAN ID (UDS addressing), which is outside the vector
+# format. Only the ISO-TP payloads they carry are ported.
+
+config addressing=normal bs=0 stmin=0 rx_buf=64 tx_buf=4095 frame=8 n_as=1000 n_bs=1000
+case demux_receives_functional_single_frame: payload ping
+0  rx 04 70 69 6E 67  -> complete 70 69 6E 67
+
+case demux_ignores_functional_multi_frame
+# differs from can-iso-tp: its demux drops a first frame that arrives on the functional CAN ID
+# (functional addressing allows single frames only). ace-can's Reassembler sees PCI bytes without
+# any CAN ID, so it accepts the FF and answers with a flow control. The caller has to filter.
+0  rx 10 14 00 00 00 00 00 00  -> fc 30 00 00
+
+case demux_can_send_functional_single_frame: payload hello
+0  send 68 65 6C 6C 6F  -> ok
+0  tx  -> frame 05 68 65 6C 6C 6F

@@ -1,0 +1,46 @@
+# Ported from can-iso-tp 0.3.0 (https://github.com/conroy-cheers/can-iso-tp), tests/edge_cases.rs, MIT OR Apache-2.0.
+# Copyright the can-iso-tp authors.
+# The cases are re-expressed against ace-can's sans-IO API (PCI bytes only, synthetic data, no CAN
+# IDs). Where ace-can behaves differently from can-iso-tp, the step is marked `differs from can-iso-tp`.
+
+
+config addressing=normal
+case zero_length_payload_roundtrip: sender refuses an empty payload
+# differs from can-iso-tp: it sends an empty payload as an SF with length 0 and the receiver
+# delivers an empty message. ace-can's Segmenter::start refuses an empty payload.
+0  send  -> err InvalidLength
+
+case zero_length_payload_roundtrip: receiver refuses SF_DL 0
+# differs from can-iso-tp: it delivers an empty message. ace-can refuses an SF with length 0
+# (a lone 00 PCI byte is the CAN FD escape without its length byte).
+0  rx 00 00  -> err EmptySingleFrame
+0  rx 00     -> err FrameTooShort
+
+config rx_buf=16
+case oversized_payload_triggers_overflow_on_both_sides
+0  send seq:20  -> ok
+0  tx  -> frame 10 14 00 01 02 03 04 05
+# differs from can-iso-tp: its receiver returns RxOverflow to the caller after sending the
+# overflow flow control. ace-can's Reassembler returns the overflow flow control as a normal
+# result and no error.
+0  rx 10 14 00 01 02 03 04 05  -> fc 32 00 00
+# Sender side: ace-can reports overflow as PayloadTooLarge (can-iso-tp: Overflow).
+0  fc 32 00 00  -> err PayloadTooLarge
+
+case st_min_pacing_blocks_until_deadline: STmin 127 ms
+0    send seq:16  -> ok
+0    tx  -> frame 10 10 00 01 02 03 04 05
+0    fc 30 00 7F  -> ok
+0    tx  -> frame 21 06 07 08 09 0A 0B 0C
+# Still before the STmin deadline: the sender must wait.
+0    tx  -> sep 127
+100  tx  -> sep 127
+126.999  tx  -> sep 127
+200  tx  -> frame 22 0D 0E 0F
+200  tx  -> done
+
+case bad_sequence_number_is_rejected
+0  rx 10 0A 01 02 03 04 05 06  -> fc 30 00 00
+0  rx 23 07 08 09 0A  -> err SequenceError { expected: 1, actual: 3 }
+# The session is over: a correct frame is now unexpected.
+0  rx 21 07 08 09 0A  -> err UnexpectedConsecutiveFrame
