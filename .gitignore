@@ -22,3 +22,6 @@ target
 
 # Coverage output (just coverage / ci-coverage)
 /target/llvm-cov/
+
+# Seeded from the root Cargo.lock by `just test-no-panic`
+/tests/no-panic/Cargo.lock

@@ -155,7 +155,10 @@ test-fmt:
 test-no-panic:  (rustup-add-target 'thumbv7em-none-eabihf')
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo build --release --locked --manifest-path tests/no-panic/Cargo.toml --target thumbv7em-none-eabihf --target-dir target/no-panic
+    # tests/no-panic is a standalone workspace. Seed its (untracked) lockfile from the root one so it
+    # uses the same pinned dependencies, and stays in sync with crate versions bumped by release-plz.
+    cp Cargo.lock tests/no-panic/Cargo.lock
+    cargo build --release --manifest-path tests/no-panic/Cargo.toml --target thumbv7em-none-eabihf --target-dir target/no-panic
     symbols="$(nm -C target/no-panic/thumbv7em-none-eabihf/release/no-panic)"
     if grep -E '{{panic_symbols}}' <<< "$symbols"; then
         echo "The firmware links the panic paths listed above" >&2
@@ -171,7 +174,6 @@ update:  (cargo-install 'cargo-upgrade' 'cargo-edit')
     cargo upgrade --incompatible --compatible ignore
     cargo update
     cargo upgrade --incompatible --compatible ignore --manifest-path tests/no-panic/Cargo.toml
-    cargo update --manifest-path tests/no-panic/Cargo.toml
 
 # Ensure that a certain command is available
 [private]
