@@ -12,6 +12,7 @@
 
 // region: Imports
 
+use ace_core::Vec;
 use ace_proto::doip::constants::{
     DOIP_ROUTING_ACTIVATION_REQ_ISO_LEN, DOIP_ROUTING_ACTIVATION_REQ_OEM_LEN,
 };
@@ -19,7 +20,6 @@ use ace_proto::doip::constants::{
 use crate::payload::{
     ActivationCode, ActivationType, RoutingActivationRequest, RoutingActivationResponse,
 };
-use ace_core::Vec;
 
 // endregion: Imports
 

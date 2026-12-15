@@ -1,8 +1,6 @@
 use darling::{FromDeriveInput, FromField, FromVariant};
-use syn::{
-    DeriveInput, Expr, Token,
-    parse::{Parse, ParseStream},
-};
+use syn::parse::{Parse, ParseStream};
+use syn::{DeriveInput, Expr, Token};
 
 // region: Container
 

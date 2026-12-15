@@ -22,8 +22,7 @@
 //! asserted on someone's recollection - which was wrong twice while settling this.
 
 use ace_core::Vec;
-use ace_core::clock::Duration;
-use ace_core::clock::Instant;
+use ace_core::clock::{Duration, Instant};
 use ace_core::io::{InboundFrame, NodeAddress};
 use ace_server::BuiltinNrc;
 use ace_server::config::{

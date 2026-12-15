@@ -20,19 +20,18 @@
 
 // region: Imports
 
+use core::time::Duration;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::sync::mpsc::{self, Receiver, Sender, channel};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
 use aced::doip::header::ProtocolVersion;
 use aced::gateway::tester::{
     ConnectionId, DoipConnectionConfig, DoipConnectionPhase, DoipNodeProfile, DoipTester,
     DoipTesterError, DoipTesterEvent, TargetId,
 };
 use aced::sim::io::{InboundFrame, NodeAddress};
-use core::time::Duration;
-use std::{
-    io::{Read, Write},
-    net::{SocketAddr, TcpStream, UdpSocket},
-    sync::mpsc::{self, Receiver, Sender, channel},
-    time::{Instant, SystemTime, UNIX_EPOCH},
-};
 
 // endregion: Imports
 

@@ -275,8 +275,9 @@ impl<'a, T, const N: usize> IntoIterator for &'a mut Vec<T, N> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CapacityError, Vec};
     use core::ops::Bound;
+
+    use super::{CapacityError, Vec};
 
     #[test]
     fn push_rejects_at_capacity_and_returns_the_item() {

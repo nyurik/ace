@@ -1,9 +1,7 @@
 // region: Imports
 
-use crate::{
-    common::{AsImmutableFrame, RawFrame, RawFrameMut},
-    doip::constants::{DOIP_HEADER_LEN, DOIP_LENGTH_LEN, DOIP_LENGTH_OFFSET},
-};
+use crate::common::{AsImmutableFrame, RawFrame, RawFrameMut};
+use crate::doip::constants::{DOIP_HEADER_LEN, DOIP_LENGTH_LEN, DOIP_LENGTH_OFFSET};
 
 // endregion: Imports
 

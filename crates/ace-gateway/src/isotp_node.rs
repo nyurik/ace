@@ -12,8 +12,9 @@ use ace_can::{
     SegmentResult, Segmenter, SegmenterConfig,
 };
 use ace_core::Vec;
+use ace_core::clock::Instant;
+use ace_core::io::NodeAddress;
 use ace_core::storage::CapacityError;
-use ace_core::{clock::Instant, io::NodeAddress};
 
 // endregion: Imports
 

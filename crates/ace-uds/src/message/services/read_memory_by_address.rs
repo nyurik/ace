@@ -1,6 +1,7 @@
-use crate::UdsError;
 use ace_core::{FrameRead, take_n};
 use ace_macros::{FrameCodec, FrameWrite};
+
+use crate::UdsError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]

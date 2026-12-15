@@ -3,10 +3,8 @@ extern crate alloc;
 use bytes::BytesMut;
 use tokio_util::codec::Decoder;
 
-use crate::{
-    codec::{DecodeOutcome, FrameLimits, decode_frame},
-    error::DoipValidationError,
-};
+use crate::codec::{DecodeOutcome, FrameLimits, decode_frame};
+use crate::error::DoipValidationError;
 
 #[derive(Debug, derive_more::Display, derive_more::From)]
 pub enum DoipCodecError {

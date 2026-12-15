@@ -7,12 +7,12 @@
 
 // region: Imports
 
+use ace_core::Vec;
+pub use ace_core::node::DiagnosticNode;
+
 use crate::bus::SimBus;
 use crate::clock::{Duration, Instant};
 use crate::io::{InboundFrame, NodeAddress};
-use ace_core::Vec;
-
-pub use ace_core::node::DiagnosticNode;
 
 // endregion: Imports
 

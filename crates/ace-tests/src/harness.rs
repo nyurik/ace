@@ -7,8 +7,8 @@ use ace_server::server::UdsServer;
 use ace_sim::bus::SimBus;
 use ace_sim::clock::Duration;
 use ace_sim::fault::FaultConfig;
-use ace_sim::node::SimNodeErased;
-use ace_sim::{io::NodeAddress, node::SimRunner};
+use ace_sim::io::NodeAddress;
+use ace_sim::node::{SimNodeErased, SimRunner};
 
 use crate::fixtures::{TestHandler, TestSecurityProvider};
 

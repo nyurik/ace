@@ -1,10 +1,11 @@
 // region: Imports
 
+use ace_core::Vec;
+
 use crate::clock::{Clock, Duration, Instant, SimClock};
 use crate::fault::{FaultConfig, ScriptedFault};
 use crate::io::NodeAddress;
 use crate::rng::{Rng, Xorshift64};
-use ace_core::Vec;
 
 // endregion: Imports
 

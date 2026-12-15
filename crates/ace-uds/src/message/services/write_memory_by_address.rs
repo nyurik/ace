@@ -1,5 +1,6 @@
-use crate::UdsError;
 use ace_macros::FrameCodec;
+
+use crate::UdsError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -33,13 +34,14 @@ pub struct WriteMemoryByAddressResponse<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use ace_core::codec::{FrameWrite, decode_from_slice};
-
     #[cfg(feature = "alloc")]
     use alloc::borrow::ToOwned;
     #[cfg(feature = "alloc")]
     use alloc::vec;
+
+    use ace_core::codec::{FrameWrite, decode_from_slice};
+
+    use super::*;
 
     // address_and_length_format_identifier = 0x12:
     //   low nibble  = 2 → memory_address is 2 bytes

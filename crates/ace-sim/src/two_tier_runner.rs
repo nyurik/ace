@@ -30,12 +30,13 @@
 
 // region: Imports
 
+use ace_core::Vec;
+
 use crate::can_bus::{CanEvent, CanSimBus};
 use crate::clock::{Duration, Instant};
 use crate::io::{InboundFrame, NodeAddress};
 use crate::node::SimNodeErased;
 use crate::tcp_bus::{LinkEvent, TcpSimBus};
-use ace_core::Vec;
 
 // endregion: Imports
 

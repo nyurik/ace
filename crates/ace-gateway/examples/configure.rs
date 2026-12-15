@@ -1,6 +1,5 @@
 use ace_core::io::NodeAddress;
-use ace_doip::session::ActivationAuthProvider;
-use ace_doip::session::ActivationDenialReason;
+use ace_doip::session::{ActivationAuthProvider, ActivationDenialReason};
 use ace_gateway::config::{CanNodeEntry, GatewayConfig};
 use ace_gateway::gateway::DoipGateway;
 

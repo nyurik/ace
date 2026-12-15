@@ -4,10 +4,8 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Data, DeriveInput, Fields};
 
-use crate::{
-    attrs::{ContainerAttrs, VariantAttrs, get_repr},
-    util::{compile_error, has_lifetime},
-};
+use crate::attrs::{ContainerAttrs, VariantAttrs, get_repr};
+use crate::util::{compile_error, has_lifetime};
 
 pub fn derive(input: DeriveInput) -> TokenStream {
     if has_lifetime(&input.generics) {

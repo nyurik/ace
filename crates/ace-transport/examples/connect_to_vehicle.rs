@@ -4,10 +4,11 @@
 // Run with:
 //   cargo run --example connect_to_vehicle -- 192.168.1.10
 
+use std::time::Duration;
+
 use ace_transport::doip_vehicle_driver::{DoipVehicleDriver, VehicleDriverConfig};
 use aced::client::event::ClientEvent;
 use aced::gateway::tester::{DoipConnectionConfig, DoipTesterEvent};
-use std::time::Duration;
 
 fn main() -> std::io::Result<()> {
     let gateway_ip = std::env::args()

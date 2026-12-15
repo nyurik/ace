@@ -1,8 +1,9 @@
 // region: Imports
 
+use ace_sim::fault::FaultConfig;
+
 use crate::dst::{MAX_TICKS, TICK_MS};
 use crate::harness::{DstScenario, SEEDS_BASELINE, expect_nrc, expect_positive};
-use ace_sim::fault::FaultConfig;
 
 // endregion: Imports
 

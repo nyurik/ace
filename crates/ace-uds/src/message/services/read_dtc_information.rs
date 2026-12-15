@@ -1,6 +1,8 @@
-use crate::{UdsError, message::FunctionalGroup};
 use ace_core::{CodecError, FrameIter};
 use ace_macros::FrameCodec;
+
+use crate::UdsError;
+use crate::message::FunctionalGroup;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]

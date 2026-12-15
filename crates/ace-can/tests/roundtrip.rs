@@ -1,11 +1,10 @@
 extern crate std;
 use std::vec::Vec;
 
-use proptest::prelude::*;
-
 use ace_can::isotp::address::IsoTpAddressingMode;
 use ace_can::isotp::reassembler::{ReassembleResult, Reassembler, ReassemblerConfig};
 use ace_can::isotp::segmenter::{SegmentResult, Segmenter, SegmenterConfig};
+use proptest::prelude::*;
 
 // region: Helpers
 

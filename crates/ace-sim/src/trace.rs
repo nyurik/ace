@@ -10,11 +10,12 @@
 //! not DoIP, UDS, or ISO-TP events. A consumer can therefore use it with a bare [`SimBus`]-shaped
 //! transport, while scenario-specific assertions remain in the consumer crate.
 
+use ace_core::Vec;
+
 use crate::bus::{Envelope, SimBus};
 use crate::clock::{Duration, Instant};
 use crate::fault::FaultConfig;
 use crate::io::NodeAddress;
-use ace_core::Vec;
 
 /// One observable operation in a recorded bus run.
 #[derive(Debug, Clone, PartialEq, Eq)]

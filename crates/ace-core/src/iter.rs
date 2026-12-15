@@ -1,9 +1,7 @@
 use core::marker::PhantomData;
 
-use crate::{
-    CodecError,
-    codec::{FrameRead, FrameWrite, Writer},
-};
+use crate::CodecError;
+use crate::codec::{FrameRead, FrameWrite, Writer};
 
 // region: FrameIter
 

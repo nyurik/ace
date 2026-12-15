@@ -1,8 +1,11 @@
 // region: Imports
 
+use ace_client::client::UdsClient;
+use ace_client::config::ClientConfig;
+use ace_sim::clock::Duration;
+use ace_sim::io::NodeAddress;
+
 use crate::harness::DstScenarioUdsClient;
-use ace_client::{client::UdsClient, config::ClientConfig};
-use ace_sim::{clock::Duration, io::NodeAddress};
 
 // endregion: Imports
 

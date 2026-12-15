@@ -1,7 +1,8 @@
 // region: Imports
 
-use crate::clock::Duration;
 use ace_core::Vec;
+
+use crate::clock::Duration;
 
 // endregion: Imports
 

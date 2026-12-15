@@ -78,8 +78,9 @@ impl ace_core::DiagnosticAddress for DoipAddress {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use ace_core::AddressMode;
+
+    use super::*;
 
     #[test]
     fn functional_group_ranges_are_recognised() {

@@ -7,7 +7,8 @@ pub use payload::UdsPayload;
 pub use service::ServiceIdentifier;
 pub use services::*;
 
-use crate::{UdsError, ValidationError, constants::MIN_FRAME_LEN};
+use crate::constants::MIN_FRAME_LEN;
+use crate::{UdsError, ValidationError};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]

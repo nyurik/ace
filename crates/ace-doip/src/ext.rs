@@ -1,15 +1,12 @@
-use crate::{
-    error::DoipValidationError,
-    header::{PayloadType, ProtocolVersion},
+use ace_proto::common::{RawFrame, RawFrameMut};
+use ace_proto::doip::constants::{
+    DOIP_HEADER_LEN, DOIP_INV_VERSION_OFFSET, DOIP_LENGTH_OFFSET, DOIP_TYPE_OFFSET,
+    DOIP_VERSION_OFFSET,
 };
-use ace_proto::{
-    DoipFrame, DoipFrameMut,
-    common::{RawFrame, RawFrameMut},
-    doip::constants::{
-        DOIP_HEADER_LEN, DOIP_INV_VERSION_OFFSET, DOIP_LENGTH_OFFSET, DOIP_TYPE_OFFSET,
-        DOIP_VERSION_OFFSET,
-    },
-};
+use ace_proto::{DoipFrame, DoipFrameMut};
+
+use crate::error::DoipValidationError;
+use crate::header::{PayloadType, ProtocolVersion};
 
 // region: DoipFrameExt
 

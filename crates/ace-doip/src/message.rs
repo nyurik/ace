@@ -1,11 +1,9 @@
 use ace_core::{FrameRead, FrameWrite, Writer};
 use ace_proto::doip::constants::{DOIP_HEADER_LEN, DOIP_TYPE_OFFSET};
 
-use crate::{
-    error::{DoipError, DoipValidationError},
-    header::{DoipHeader, PayloadType},
-    payload::Payload,
-};
+use crate::error::{DoipError, DoipValidationError};
+use crate::header::{DoipHeader, PayloadType};
+use crate::payload::Payload;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]

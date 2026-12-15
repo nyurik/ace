@@ -12,14 +12,13 @@
 
 // region: Imports
 
-use crate::{
-    bus::{Envelope, SimBus},
-    clock::{Duration, Instant},
-    fault::FaultConfig,
-    io::NodeAddress,
-    rng::{Rng, Xorshift64},
-};
 use ace_core::Vec;
+
+use crate::bus::{Envelope, SimBus};
+use crate::clock::{Duration, Instant};
+use crate::fault::FaultConfig;
+use crate::io::NodeAddress;
+use crate::rng::{Rng, Xorshift64};
 
 // endregion: Imports
 

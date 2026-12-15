@@ -1,5 +1,6 @@
-use crate::error::DoipError;
 use ace_macros::FrameCodec;
+
+use crate::error::DoipError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]

@@ -1,7 +1,5 @@
-use crate::message::{
-    service::{UdsServiceRequest, UdsServiceResponse},
-    *,
-};
+use crate::message::service::{UdsServiceRequest, UdsServiceResponse};
+use crate::message::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]

@@ -4,10 +4,8 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{DeriveInput, Fields};
 
-use crate::{
-    attrs::{ContainerAttrs, FieldAttrs},
-    util::compile_error,
-};
+use crate::attrs::{ContainerAttrs, FieldAttrs};
+use crate::util::compile_error;
 
 /// Generates the Owned struct, its FrameRead/FrameWrite impls, and ToOwned
 /// for the borrowed struct. Called from read::derive_struct and

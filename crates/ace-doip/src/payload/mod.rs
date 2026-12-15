@@ -21,7 +21,8 @@ pub use routing_activation::*;
 pub use vehicle_announcement_message::*;
 pub use vehicle_identification::*;
 
-use crate::{error::DoipError, header::PayloadType};
+use crate::error::DoipError;
+use crate::header::PayloadType;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Payload<'a> {

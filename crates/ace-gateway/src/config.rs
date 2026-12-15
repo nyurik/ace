@@ -2,7 +2,9 @@
 
 use ace_can::IsoTpAddressingMode;
 use ace_core::Vec;
-use ace_doip::{header::ProtocolVersion, payload::ActivationType, session::ConnectionConfig};
+use ace_doip::header::ProtocolVersion;
+use ace_doip::payload::ActivationType;
+use ace_doip::session::ConnectionConfig;
 
 // endregion: Imports
 

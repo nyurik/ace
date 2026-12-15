@@ -8,9 +8,7 @@ use crate::constants::{
     SUPPRESS_POSITIVE_RESPONSE_MASK,
 };
 use crate::error::{UdsError, ValidationError};
-use crate::message::ServiceIdentifier;
-use crate::message::UdsMessage;
-use crate::message::{NegativeResponseCode, decode_message};
+use crate::message::{NegativeResponseCode, ServiceIdentifier, UdsMessage, decode_message};
 
 // region: UdsFrameExt
 

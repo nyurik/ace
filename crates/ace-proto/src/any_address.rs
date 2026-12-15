@@ -1,5 +1,4 @@
-use crate::CanAddress;
-use crate::DoipAddress;
+use crate::{CanAddress, DoipAddress};
 
 // region: AnyAddress
 

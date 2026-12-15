@@ -4,12 +4,10 @@ use ace_client::event::ClientEvent;
 use ace_core::Vec;
 use ace_sim::fault::FaultConfig;
 
-use crate::{
-    dst::{MAX_TICKS, TICK_MS},
-    harness::{
-        DstScenario, SEEDS_BASELINE, SEEDS_CHAOS, SEEDS_LIGHT, assert_session, expect_nrc,
-        expect_positive,
-    },
+use crate::dst::{MAX_TICKS, TICK_MS};
+use crate::harness::{
+    DstScenario, SEEDS_BASELINE, SEEDS_CHAOS, SEEDS_LIGHT, assert_session, expect_nrc,
+    expect_positive,
 };
 
 // endregion: Imports
