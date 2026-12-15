@@ -23,7 +23,7 @@ check:
     cargo check --workspace --all-features --all-targets
 
 # Run everything the lint job in CI runs
-ci-lint: env-info test-fmt clippy test-doc (deny 'check bans licenses sources') && assert-git-is-clean
+ci-lint: env-info test-fmt clippy test-doc deny && assert-git-is-clean
 
 # Run all tests as expected by CI (feature/target matrix is ci/verify-matrix.sh)
 ci-test: env-info test && assert-git-is-clean
@@ -50,7 +50,7 @@ clippy *args:
 coverage *args='--no-clean --open':  (cargo-install 'cargo-llvm-cov')
     cargo llvm-cov --workspace --all-features --all-targets --include-build-script {{args}}
 
-# Check licenses, bans, sources and advisories. CI gates on all but advisories (heapless =0.9.2 has open advisories).
+# Check licenses, bans, sources and advisories
 deny *args='check': (cargo-install 'cargo-deny')
     cargo deny {{args}}
 
