@@ -1,8 +1,8 @@
 # Coding standards
 
 Judgement-call standards for reviewing changes to this workspace. Mechanical
-rules (formatting, lints, feature/target/MSRV/semver) are enforced by CI via
-`ci/verify-*.sh`; this file covers what no linter can — the design invariants a
+rules (formatting, lints, feature/target/MSRV/semver) are enforced by the
+`just ci-*` recipes that CI runs; this file covers what no linter can — the design invariants a
 reviewer must check by reading the diff. Terms and fixed values are in
 [`GLOSSARY.md`](GLOSSARY.md).
 
@@ -77,9 +77,9 @@ composition-ready:
 
 ## 7. Release discipline
 
-- Public API changes gate the version. `cargo-semver-checks` runs at tag time
+- Public API changes gate the version. `cargo-semver-checks` runs in release-plz
   against the crates.io baseline; proc-macro-only crates (`ace-macros`) are
   excluded (no library target to inspect).
-- MSRV is validated against the real dependency graph, not the edition floor.
-- The canonical local/CI check is `sh ci/verify-matrix.sh`. Keep local
-  verification and CI on the same scripts.
+- MSRV is validated by running the full test suite on the MSRV toolchain (`just ci-test-msrv`).
+- The canonical local/CI checks are the `just ci-*` recipes. Keep local verification and
+  CI on the same recipes.

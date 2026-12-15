@@ -15,8 +15,8 @@ categories = ["development-tools", "network-programming", "automotive"]
 default = []
 serde = ["dep:serde"]
 alloc = ["ace-core/alloc", "ace-proto/alloc", "ace-uds/alloc", "ace-macros/alloc"]
-std = ["alloc", "ace-core/std", "ace-proto/std", "derive_more/std", "bytes?/std"]
-tokio = ["dep:tokio-util", "alloc", "dep:bytes"]
+std = ["alloc", "ace-core/std", "ace-proto/std", "derive_more?/std", "bytes?/std"]
+tokio = ["dep:tokio-util", "dep:derive_more", "alloc", "dep:bytes"]
 defmt = [
     "dep:defmt",
     "ace-core/defmt",
@@ -33,7 +33,7 @@ ace-uds.workspace = true
 
 bytes = { workspace = true, optional = true }
 defmt = { workspace = true, optional = true }
-derive_more = { workspace = true, features = ["display", "from"] }
+derive_more = { workspace = true, optional = true, features = ["display", "from"] }
 heapless.workspace = true
 serde = { workspace = true, optional = true, features = ["derive"] }
 tokio-util = { workspace = true, optional = true, features = ["codec"] }

@@ -65,10 +65,9 @@ use these terms are in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
 | Value | Setting |
 |---|---|
-| MSRV | Rust **1.88** (validated against the real dependency graph, not the edition floor). |
+| MSRV | Rust **1.88** (validated by running the full test suite on the MSRV toolchain). |
 | Edition | 2024 |
-| Workspace version | **0.7.0** (shared across all crates) |
-| Published baseline | **0.5.5** on crates.io (the `cargo-semver-checks` baseline) |
-| Embedded target | `thumbv7em-none-eabihf`, `--no-default-features` |
-| Canonical check | `sh ci/verify-matrix.sh` |
-| Tool pins | cargo-hack `0.6.45`, cargo-msrv `0.19.3`, cargo-semver-checks `0.47.0`, cargo-release `1.1.2` |
+| Versions | Independent per crate; tags are `<crate>-v<version>` (managed by release-plz) |
+| Published baseline | The latest release on crates.io (the `cargo-semver-checks` baseline, run by release-plz) |
+| Embedded targets | `thumbv7em-none-eabihf` (all `alloc`/`defmt` combinations); `thumbv6m-none-eabi`, `riscv32imc-unknown-none-elf` (no `alloc`: no atomic CAS) |
+| Canonical checks | `just ci-test`, `just ci-test-msrv`, `just ci-lint`, `just ci-embedded` |

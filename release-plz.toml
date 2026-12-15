@@ -1,0 +1,8 @@
+# Each crate is versioned, tagged (`<crate>-v<version>`) and released on its own.
+# `publish = false` crates (ace-tests, ace-transport) are skipped automatically.
+[workspace]
+dependencies_update = true
+
+[[package]]
+name = "ace-macros"
+semver_check = false # proc-macro crate: cargo-semver-checks has no library API to compare

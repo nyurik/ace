@@ -1,6 +1,6 @@
 //! A small reference firmware: a UDS server with a stub handler on a bare-metal target.
 //!
-//! `ci/panic-check.sh` builds it in release mode and looks in the linked ELF for calls into
+//! `just test-no-panic` builds it in release mode and looks in the linked ELF for calls into
 //! the panic machinery. Input comes from volatile reads, so the optimiser cannot fold the
 //! requests away and prove the code paths unreachable for the wrong reason.
 //!
