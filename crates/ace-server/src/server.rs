@@ -1738,7 +1738,8 @@ where
     /// ReadDTCInformation (0x19).
     ///
     /// The request is decoded with the typed codec, which makes the server, not each
-    /// application, answer the two protocol errors: a reserved report type is
+    /// application, answer the two protocol errors (after the handler's
+    /// `supports_dtc_report_type`, so an unsupported report type is never a length error): a reserved report type is
     /// `subFunctionNotSupported` (0x12), and a request whose length does not fit its report
     /// type is `incorrectMessageLengthOrInvalidFormat` (0x13). The report itself comes from the
     /// handler.
@@ -1762,6 +1763,10 @@ where
         // The suppress bit is part of the sub-function byte on the wire but not part of the
         // report type the codec decodes.
         let sub_function = first & 0x7F;
+        // ISO 14229-1: an unsupported sub-function is refused before the length is checked.
+        if !self.handler.supports_dtc_report_type(sub_function) {
+            return self.nrc(src, 0x19, H::Error::sub_function_not_supported(), now);
+        }
         let mut masked: Vec<u8, MAX_FRAME> = Vec::new();
         if masked.push(sub_function).is_err() || masked.extend_from_slice(&payload[1..]).is_err() {
             return self.nrc(

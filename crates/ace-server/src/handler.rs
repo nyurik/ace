@@ -194,6 +194,16 @@ pub trait ServerHandler {
         Err(Self::Error::service_not_supported())
     }
 
+    /// Whether this ECU supports a `ReadDTCInformation` (0x19) report type.
+    ///
+    /// Asked first, before the request length is checked: ISO 14229-1 answers an unsupported
+    /// sub-function with NRC 0x12 whatever the length, and a wrong length (NRC 0x13) only for a
+    /// supported one. `sub_function` has the suppress bit cleared. The default supports every
+    /// report type the server decodes.
+    fn supports_dtc_report_type(&self, _sub_function: u8) -> bool {
+        true
+    }
+
     /// Reads diagnostic trouble code information.
     ///
     /// Called for `ReadDTCInformation` (0x19). Before this is called the server has checked that
