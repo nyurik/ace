@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.7.0](https://github.com/oxibus/ace/compare/ace-server-v0.6.1...ace-server-v0.7.0) - 2026-12-15
+
+### Added
+
+- feat(defmt), feat(server), fix: defmt support, 9 UDS service hooks, audit hardening ([#15](https://github.com/oxibus/ace/pull/15))
+- [**breaking**] answer handler errors, honour 0x78, validate response sources, and model many connections
+- [**breaking**] make addressing a property of the frame and honour functional suppression
+
+### Fixed
+
+- make workspace pass strict clippy CI
+- close Phase 8 protocol and timing gaps
+- correct the declared MSRV after dependency validation
+- honour the advertised ISO-TP block size and expire security state on reset
+- [**breaking**] make capacity limits enforceable and their errors explicit
+- make the no_std claim true and document consumer subsets
+- tests
+
+### Other
+
+- format toml files ([#26](https://github.com/oxibus/ace/pull/26))
+- add LICENSE-MIT, match published versions, add README badges ([#23](https://github.com/oxibus/ace/pull/23))
+- run just fmt ([#22](https://github.com/oxibus/ace/pull/22))
+- bump deps ([#19](https://github.com/oxibus/ace/pull/19))
+- add repo tooling and make CI=1 just ci-test / ci-lint pass ([#16](https://github.com/oxibus/ace/pull/16))
+- add coding standards + glossary, drop dangling ADR references
+- harden beta clippy and GitLab caching
+- prepare 0.6.0 release discipline
+- index runnable consumer examples
+- add runnable consumer subset examples
+- establish release verification and MSRV matrix
+- lock in that service support does not depend on addressing mode
+- move foundation abstractions from ace-sim into ace-core
+- baseline - warning-clean and ace-api rename with styles
+- release 0.5.5
+- release 0.5.3
+- release 0.5.2
+- release 0.5.1
+- Release
+- Add alloc compatability with a Facade ACE crate
+- release 0.4.0
+- Add Constant Generics to struct/enum definitions to allow for heapless memory
+- release 0.3.1
+- bump to 0.3.0
+- Introduce IntoOwned for ownership of data for Alloc consumers
+- bump versions for 0.2.2
+- Release
+- Release
+- update tomls
+- Initial Commit
