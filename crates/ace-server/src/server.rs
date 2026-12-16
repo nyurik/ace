@@ -5,7 +5,12 @@ use ace_core::io::{InboundFrame, NodeAddress};
 use ace_core::storage::CapacityError;
 use ace_core::{AddressMode, FrameRead, Vec};
 use ace_proto::uds::UdsFrame;
-use ace_uds::automotive_diag::uds::UdsCommand;
+use ace_uds::automotive_diag::uds::{
+    AuthenticationSubFunction, CommunicationLevel, DataDefinitionType, DtcSettingType,
+    LinkControlType, NEGATIVE_RESPONSE_SID, POSITIVE_RESPONSE_SID_OFFSET, PeriodicTransmissionMode,
+    ResponseOnEventType, RoutineControlType, SUB_FUNCTION_VALUE_MASK, UdsCommand, UdsError as Nrc,
+    UdsSessionType,
+};
 use ace_uds::ext::UdsFrameExt;
 use ace_uds::message::{
     ReadDtcInformationRequest, ReadMemoryByAddressRequest, RequestDownloadRequest,
@@ -21,6 +26,9 @@ use crate::nrc::NrcError;
 use crate::security_provider::SecurityProvider;
 
 // endregion: Imports
+
+/// The default diagnostic session (`defaultSession`), ISO 14229-1 Table 25.
+const DEFAULT_SESSION: u8 = UdsSessionType::Default.to_repr();
 
 // region: ServerError
 
@@ -100,7 +108,7 @@ struct SessionState {
 impl SessionState {
     fn new() -> Self {
         Self {
-            session_type: 0x01,
+            session_type: DEFAULT_SESSION,
             last_rx: Instant::ZERO,
             security_level: 0,
             dtc_setting_on: true,
@@ -108,7 +116,7 @@ impl SessionState {
     }
 
     fn is_default(&self) -> bool {
-        self.session_type == 0x01
+        self.session_type == DEFAULT_SESSION
     }
 }
 
@@ -842,7 +850,7 @@ where
         if let Some(elapsed) = now.checked_duration_since(self.session.last_rx)
             && elapsed > s3
         {
-            self.session.session_type = 0x01;
+            self.session.session_type = DEFAULT_SESSION;
             self.session.security_level = 0;
             self.session.dtc_setting_on = true;
             self.security.clear_pending();
@@ -903,14 +911,14 @@ where
     fn pos(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         payload: &[u8],
         now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
         let mut frame: Vec<u8, MAX_FRAME> = Vec::new();
 
         // Cannot fail: a server configured with MAX_FRAME < 1 cannot answer anything.
-        let _ = frame.push(request_sid | 0x40);
+        let _ = frame.push(request_sid.into() | POSITIVE_RESPONSE_SID_OFFSET);
 
         if frame.extend_from_slice(payload).is_err() {
             // ISO 14229-1 0x14 responseTooLong. The payload plus the response SID
@@ -936,7 +944,7 @@ where
     fn nrc_too_long(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
         self.nrc_raw(dst, request_sid, H::Error::response_too_long().into(), now)
@@ -951,7 +959,7 @@ where
     fn refuse_transfer_step(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         error: H::Error,
         counter_after: Option<u8>,
         now: Instant,
@@ -972,7 +980,7 @@ where
     fn nrc(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         error: H::Error,
         _now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
@@ -1000,13 +1008,13 @@ where
     fn begin_pending(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         on_success: Option<PendingEffect>,
         now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
         self.pending = Some(PendingRequest {
             dst: dst.clone(),
-            sid: request_sid,
+            sid: request_sid.into(),
             deadline: now + self.p2_extended(),
             on_success,
         });
@@ -1071,12 +1079,18 @@ where
     ///
     /// Every one means "this server does not implement that". On a broadcast most
     /// servers legitimately do not, so answering would flood the client.
-    const FUNCTIONALLY_SUPPRESSED: [u8; 5] = [0x11, 0x12, 0x31, 0x7E, 0x7F];
+    const FUNCTIONALLY_SUPPRESSED: [u8; 5] = [
+        Nrc::ServiceNotSupported.to_repr(),
+        Nrc::SubFunctionNotSupported.to_repr(),
+        Nrc::RequestOutOfRange.to_repr(),
+        Nrc::SubFunctionNotSupportedInActiveSession.to_repr(),
+        Nrc::ServiceNotSupportedInActiveSession.to_repr(),
+    ];
 
     fn nrc_raw(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         nrc_byte: u8,
         now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
@@ -1098,7 +1112,7 @@ where
     fn nrc_raw_unconditional(
         &mut self,
         dst: &NodeAddress,
-        request_sid: u8,
+        request_sid: impl Into<u8> + Copy,
         nrc_byte: u8,
         _now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
@@ -1111,8 +1125,8 @@ where
             MAX_FRAME >= 3,
             "MAX_FRAME must hold a 3-byte negative response"
         );
-        let _ = frame.push(0x7F);
-        let _ = frame.push(request_sid);
+        let _ = frame.push(NEGATIVE_RESPONSE_SID);
+        let _ = frame.push(request_sid.into());
         let _ = frame.push(nrc_byte);
         self.enqueue(dst.clone(), frame)
     }
@@ -1140,18 +1154,23 @@ where
         if frame.payload().len() != 1 {
             return self.nrc(
                 src,
-                0x3E,
+                UdsCommand::TesterPresent,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         }
         if frame.sub_function_value() != Some(0x00) {
-            return self.nrc(src, 0x3E, H::Error::sub_function_not_supported(), now);
+            return self.nrc(
+                src,
+                UdsCommand::TesterPresent,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
         if suppressed {
             return Ok(());
         }
-        self.pos(src, 0x3E, &[0x00], now)
+        self.pos(src, UdsCommand::TesterPresent, &[0x00], now)
     }
 
     fn on_session_control(
@@ -1167,7 +1186,7 @@ where
             _ => {
                 return self.nrc(
                     src,
-                    0x10,
+                    UdsCommand::DiagnosticSessionControl,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -1175,13 +1194,18 @@ where
         };
 
         if self.config.find_session(session_type).is_none() {
-            return self.nrc(src, 0x10, H::Error::sub_function_not_supported(), now);
+            return self.nrc(
+                src,
+                UdsCommand::DiagnosticSessionControl,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
 
         self.session.session_type = session_type;
         self.session.security_level = 0;
         self.session.last_rx = now;
-        if session_type == 0x01 {
+        if session_type == DEFAULT_SESSION {
             // ISO 14229-1: DTC setting is switched back on when the default session is entered.
             self.session.dtc_setting_on = true;
         }
@@ -1215,7 +1239,7 @@ where
             (p2_ext_ms >> 8) as u8,
             p2_ext_ms as u8,
         ];
-        self.pos(src, 0x10, &payload, now)
+        self.pos(src, UdsCommand::DiagnosticSessionControl, &payload, now)
     }
 
     fn on_ecu_reset(
@@ -1231,7 +1255,7 @@ where
             _ => {
                 return self.nrc(
                     src,
-                    0x11,
+                    UdsCommand::ECUReset,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -1247,7 +1271,7 @@ where
             .map_err(ServerError::Handler)?;
 
         if !suppressed {
-            self.pos(src, 0x11, &[reset_type], now)?;
+            self.pos(src, UdsCommand::ECUReset, &[reset_type], now)?;
         }
         self.pending_reset = Some(reset_type);
 
@@ -1257,7 +1281,7 @@ where
         // holding an unlocked level - a privilege that should not outlive the reset.
         //
         // Ordered after the response so the answer reflects the request that was accepted.
-        self.session.session_type = 0x01;
+        self.session.session_type = DEFAULT_SESSION;
         self.session.security_level = 0;
         self.session.dtc_setting_on = true;
         self.session.last_rx = now;
@@ -1284,7 +1308,7 @@ where
             None => {
                 return self.nrc(
                     src,
-                    0x27,
+                    UdsCommand::SecurityAccess,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -1294,7 +1318,12 @@ where
         // Sub-function 0x00 is reserved. Refusing it here keeps the sendKey path from computing
         // `0 - 1`, which panics in debug and test builds.
         if access_type == 0x00 {
-            return self.nrc(src, 0x27, H::Error::sub_function_not_supported(), now);
+            return self.nrc(
+                src,
+                UdsCommand::SecurityAccess,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
 
         let is_request_seed = access_type % 2 != 0;
@@ -1303,10 +1332,20 @@ where
             let level = access_type;
 
             if self.security.is_locked(level, now) {
-                return self.nrc(src, 0x27, H::Error::required_time_delay_not_expired(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::SecurityAccess,
+                    H::Error::required_time_delay_not_expired(),
+                    now,
+                );
             }
             if self.config.find_security_level(level).is_none() {
-                return self.nrc(src, 0x27, H::Error::sub_function_not_supported(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::SecurityAccess,
+                    H::Error::sub_function_not_supported(),
+                    now,
+                );
             }
 
             // Already unlocked for this level: ISO 14229-1 answers with an all-zero seed, not a new
@@ -1319,14 +1358,14 @@ where
                     .map_or(0, |l| l.seed_length);
                 let mut payload: Vec<u8, MAX_SEED> = Vec::new();
                 if payload.push(level).is_err() {
-                    return self.nrc_too_long(src, 0x27, now);
+                    return self.nrc_too_long(src, UdsCommand::SecurityAccess, now);
                 }
                 for _ in 0..seed_length {
                     if payload.push(0).is_err() {
-                        return self.nrc_too_long(src, 0x27, now);
+                        return self.nrc_too_long(src, UdsCommand::SecurityAccess, now);
                     }
                 }
-                return self.pos(src, 0x27, &payload, now);
+                return self.pos(src, UdsCommand::SecurityAccess, &payload, now);
             }
 
             let mut seed_buf = [0u8; MAX_SEED];
@@ -1350,13 +1389,18 @@ where
                 && seed_len != expected
             {
                 self.security.clear_pending();
-                return self.nrc(src, 0x27, H::Error::conditions_not_correct(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::SecurityAccess,
+                    H::Error::conditions_not_correct(),
+                    now,
+                );
             }
 
             // The provider reports how many bytes it wrote. A count past the buffer is a broken
             // provider, and the server must not slice with it.
             let Some(seed) = seed_buf.get(..seed_len) else {
-                return self.nrc_too_long(src, 0x27, now);
+                return self.nrc_too_long(src, UdsCommand::SecurityAccess, now);
             };
 
             self.security.pending_seed.clear();
@@ -1365,7 +1409,7 @@ where
             // indication why.
             if self.security.pending_seed.extend_from_slice(seed).is_err() {
                 self.security.pending_seed.clear();
-                return self.nrc_too_long(src, 0x27, now);
+                return self.nrc_too_long(src, UdsCommand::SecurityAccess, now);
             }
             self.security.pending_level = level;
 
@@ -1373,22 +1417,37 @@ where
             if payload.push(level).is_err() || payload.extend_from_slice(seed).is_err() {
                 self.security.pending_seed.clear();
                 self.security.pending_level = 0;
-                return self.nrc_too_long(src, 0x27, now);
+                return self.nrc_too_long(src, UdsCommand::SecurityAccess, now);
             }
-            self.pos(src, 0x27, &payload, now)
+            self.pos(src, UdsCommand::SecurityAccess, &payload, now)
         } else {
             // SendKey: the level is the requestSeed value less one. access_type is even and not 0
             // here, so the subtraction cannot underflow.
             let level = access_type - 1;
 
             if self.config.find_security_level(level).is_none() {
-                return self.nrc(src, 0x27, H::Error::sub_function_not_supported(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::SecurityAccess,
+                    H::Error::sub_function_not_supported(),
+                    now,
+                );
             }
             if self.security.is_locked(level, now) {
-                return self.nrc(src, 0x27, H::Error::required_time_delay_not_expired(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::SecurityAccess,
+                    H::Error::required_time_delay_not_expired(),
+                    now,
+                );
             }
             if self.security.pending_level != level || self.security.pending_seed.is_empty() {
-                return self.nrc(src, 0x27, H::Error::request_sequence_error(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::SecurityAccess,
+                    H::Error::request_sequence_error(),
+                    now,
+                );
             }
 
             // Key bytes are the payload after the access_type byte.
@@ -1408,7 +1467,7 @@ where
             {
                 return self.nrc(
                     src,
-                    0x27,
+                    UdsCommand::SecurityAccess,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -1421,7 +1480,7 @@ where
                     self.security.reset_failed(level);
                     self.security.clear_pending();
                     self.session.security_level = level;
-                    self.pos(src, 0x27, &[access_type], now)
+                    self.pos(src, UdsCommand::SecurityAccess, &[access_type], now)
                 }
                 Err(_) => {
                     // A failed key invalidates the seed. Without this the client could
@@ -1436,7 +1495,12 @@ where
                     // this level unlimited key guesses. Deny instead of allowing an
                     // unbounded retry window.
                     if self.security.increment_failed(level).is_err() {
-                        return self.nrc(src, 0x27, H::Error::conditions_not_correct(), now);
+                        return self.nrc(
+                            src,
+                            UdsCommand::SecurityAccess,
+                            H::Error::conditions_not_correct(),
+                            now,
+                        );
                     }
 
                     if self.security.failed_count(level) >= max_attempts {
@@ -1444,13 +1508,28 @@ where
                         // failure here must deny rather than report a lockout that
                         // does not exist.
                         if self.security.set_lockout(level, now + lockout_dur).is_err() {
-                            return self.nrc(src, 0x27, H::Error::conditions_not_correct(), now);
+                            return self.nrc(
+                                src,
+                                UdsCommand::SecurityAccess,
+                                H::Error::conditions_not_correct(),
+                                now,
+                            );
                         }
 
-                        return self.nrc(src, 0x27, H::Error::exceeded_number_of_attempts(), now);
+                        return self.nrc(
+                            src,
+                            UdsCommand::SecurityAccess,
+                            H::Error::exceeded_number_of_attempts(),
+                            now,
+                        );
                     }
 
-                    self.nrc(src, 0x27, H::Error::invalid_key(), now)
+                    self.nrc(
+                        src,
+                        UdsCommand::SecurityAccess,
+                        H::Error::invalid_key(),
+                        now,
+                    )
                 }
             }
         }
@@ -1468,7 +1547,7 @@ where
         if payload.len() < 2 || !payload.len().is_multiple_of(2) {
             return self.nrc(
                 src,
-                0x22,
+                UdsCommand::ReadDataByIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1480,7 +1559,12 @@ where
             let did = u16::from_be_bytes([chunk[0], chunk[1]]);
 
             if !self.config.did_readable(did, self.session.session_type) {
-                return self.nrc(src, 0x22, H::Error::request_out_of_range(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::ReadDataByIdentifier,
+                    H::Error::request_out_of_range(),
+                    now,
+                );
             }
             let required_sec = self
                 .config
@@ -1488,11 +1572,11 @@ where
                 .map(|d| d.security_level)
                 .unwrap_or(0);
             if let Err(nrc) = self.guard_security(required_sec) {
-                return self.nrc_raw(src, 0x22, nrc, now);
+                return self.nrc_raw(src, UdsCommand::ReadDataByIdentifier, nrc, now);
             }
 
             if resp.push(chunk[0]).is_err() || resp.push(chunk[1]).is_err() {
-                return self.nrc_too_long(src, 0x22, now);
+                return self.nrc_too_long(src, UdsCommand::ReadDataByIdentifier, now);
             }
 
             let mut data_buf = [0u8; MAX_FRAME];
@@ -1504,11 +1588,11 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
             {
-                return self.nrc_too_long(src, 0x22, now);
+                return self.nrc_too_long(src, UdsCommand::ReadDataByIdentifier, now);
             }
         }
 
-        self.pos(src, 0x22, &resp, now)
+        self.pos(src, UdsCommand::ReadDataByIdentifier, &resp, now)
     }
 
     fn on_write_did(
@@ -1522,7 +1606,7 @@ where
         if payload.len() < 3 {
             return self.nrc(
                 src,
-                0x2E,
+                UdsCommand::WriteDataByIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1532,7 +1616,12 @@ where
         let data_rec = &payload[2..];
 
         if !self.config.did_writable(did, self.session.session_type) {
-            return self.nrc(src, 0x2E, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::WriteDataByIdentifier,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
         let required_sec = self
             .config
@@ -1540,14 +1629,14 @@ where
             .map(|d| d.security_level)
             .unwrap_or(0);
         if let Err(nrc) = self.guard_security(required_sec) {
-            return self.nrc_raw(src, 0x2E, nrc, now);
+            return self.nrc_raw(src, UdsCommand::WriteDataByIdentifier, nrc, now);
         }
 
         self.handler
             .write_did(did, data_rec)
             .map_err(ServerError::Handler)?;
 
-        self.pos(src, 0x2E, &payload[..2], now)
+        self.pos(src, UdsCommand::WriteDataByIdentifier, &payload[..2], now)
     }
 
     fn on_periodic_did(
@@ -1562,30 +1651,33 @@ where
         let Some(mode) = frame.sub_function_value() else {
             return self.nrc(
                 src,
-                0x2A,
+                UdsCommand::ReadDataByPeriodicIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         };
         let periodic_ids = frame.payload().get(1..).unwrap_or(&[]);
 
-        match mode {
-            // stopSending
-            0x04 => {
+        match PeriodicTransmissionMode::try_from(mode) {
+            Ok(PeriodicTransmissionMode::StopSending) => {
                 for &id in periodic_ids {
                     self.periodic.cancel(0xF200u16 | id as u16, src);
                 }
                 if suppressed {
                     return Ok(());
                 }
-                self.pos(src, 0x2A, &[mode], now)
+                self.pos(src, UdsCommand::ReadDataByPeriodicIdentifier, &[mode], now)
             }
-            0x01..=0x03 => {
+            Ok(
+                rate @ (PeriodicTransmissionMode::SendAtSlowRate
+                | PeriodicTransmissionMode::SendAtMediumRate
+                | PeriodicTransmissionMode::SendAtFastRate),
+            ) => {
                 // A subscribe names at least one identifier.
                 if periodic_ids.is_empty() {
                     return self.nrc(
                         src,
-                        0x2A,
+                        UdsCommand::ReadDataByPeriodicIdentifier,
                         H::Error::incorrect_message_length_or_invalid_format(),
                         now,
                     );
@@ -1600,16 +1692,26 @@ where
                     let required_sec = config.map(|d| d.security_level).unwrap_or(0);
 
                     if !periodic || !self.config.did_readable(did, self.session.session_type) {
-                        return self.nrc(src, 0x2A, H::Error::request_out_of_range(), now);
+                        return self.nrc(
+                            src,
+                            UdsCommand::ReadDataByPeriodicIdentifier,
+                            H::Error::request_out_of_range(),
+                            now,
+                        );
                     }
                     if let Err(nrc) = self.guard_security(required_sec) {
-                        return self.nrc_raw(src, 0x2A, nrc, now);
+                        return self.nrc_raw(
+                            src,
+                            UdsCommand::ReadDataByPeriodicIdentifier,
+                            nrc,
+                            now,
+                        );
                     }
                 }
 
-                let requested_interval = match mode {
-                    0x01 => periodic::SLOW,
-                    0x02 => periodic::MEDIUM,
+                let requested_interval = match rate {
+                    PeriodicTransmissionMode::SendAtSlowRate => periodic::SLOW,
+                    PeriodicTransmissionMode::SendAtMediumRate => periodic::MEDIUM,
                     _ => periodic::FAST,
                 };
 
@@ -1639,7 +1741,7 @@ where
                     {
                         return self.nrc_raw_unconditional(
                             src,
-                            0x2A,
+                            UdsCommand::ReadDataByPeriodicIdentifier,
                             H::Error::request_out_of_range().into(),
                             now,
                         );
@@ -1649,9 +1751,14 @@ where
                 if suppressed {
                     return Ok(());
                 }
-                self.pos(src, 0x2A, &[mode], now)
+                self.pos(src, UdsCommand::ReadDataByPeriodicIdentifier, &[mode], now)
             }
-            _ => self.nrc(src, 0x2A, H::Error::sub_function_not_supported(), now),
+            _ => self.nrc(
+                src,
+                UdsCommand::ReadDataByPeriodicIdentifier,
+                H::Error::sub_function_not_supported(),
+                now,
+            ),
         }
     }
 
@@ -1668,7 +1775,7 @@ where
         if payload.len() < 3 {
             return self.nrc(
                 src,
-                0x31,
+                UdsCommand::RoutineControl,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1676,8 +1783,13 @@ where
 
         let sub_function = frame.sub_function_value().unwrap_or(0);
         // Routine control types are 0x01 to 0x03 (ISO 14229-1). Others are reserved.
-        if !matches!(sub_function, 0x01..=0x03) {
-            return self.nrc(src, 0x31, H::Error::sub_function_not_supported(), now);
+        if RoutineControlType::try_from(sub_function).is_err() {
+            return self.nrc(
+                src,
+                UdsCommand::RoutineControl,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
         let routine_id = u16::from_be_bytes([payload[1], payload[2]]);
         let option_record = payload.get(3..).unwrap_or(&[]);
@@ -1700,9 +1812,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x31, now);
+            return self.nrc_too_long(src, UdsCommand::RoutineControl, now);
         }
-        self.pos(src, 0x31, &resp, now)
+        self.pos(src, UdsCommand::RoutineControl, &resp, now)
     }
 
     /// ClearDiagnosticInformation (0x14).
@@ -1719,7 +1831,7 @@ where
         if payload.len() != 3 && payload.len() != 4 {
             return self.nrc(
                 src,
-                0x14,
+                UdsCommand::ClearDiagnosticInformation,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1732,7 +1844,7 @@ where
             .clear_dtc(group_of_dtc, memory_selection)
             .map_err(ServerError::Handler)?;
 
-        self.pos(src, 0x14, &[], now)
+        self.pos(src, UdsCommand::ClearDiagnosticInformation, &[], now)
     }
 
     /// ReadDTCInformation (0x19).
@@ -1753,7 +1865,7 @@ where
         let Some(&first) = payload.first() else {
             return self.nrc(
                 src,
-                0x19,
+                UdsCommand::ReadDTCInformation,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1761,12 +1873,12 @@ where
 
         // The suppress bit is part of the sub-function byte on the wire but not part of the
         // report type the codec decodes.
-        let sub_function = first & 0x7F;
+        let sub_function = first & SUB_FUNCTION_VALUE_MASK;
         let mut masked: Vec<u8, MAX_FRAME> = Vec::new();
         if masked.push(sub_function).is_err() || masked.extend_from_slice(&payload[1..]).is_err() {
             return self.nrc(
                 src,
-                0x19,
+                UdsCommand::ReadDTCInformation,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1775,13 +1887,18 @@ where
         let mut cursor: &[u8] = masked.as_slice();
         match ReadDtcInformationRequest::decode(&mut cursor) {
             Ok(ReadDtcInformationRequest::IsoSaeReserved(_)) => {
-                return self.nrc(src, 0x19, H::Error::sub_function_not_supported(), now);
+                return self.nrc(
+                    src,
+                    UdsCommand::ReadDTCInformation,
+                    H::Error::sub_function_not_supported(),
+                    now,
+                );
             }
             Ok(_) if cursor.is_empty() => {}
             _ => {
                 return self.nrc(
                     src,
-                    0x19,
+                    UdsCommand::ReadDTCInformation,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -1804,9 +1921,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x19, now);
+            return self.nrc_too_long(src, UdsCommand::ReadDTCInformation, now);
         }
-        self.pos(src, 0x19, &resp, now)
+        self.pos(src, UdsCommand::ReadDTCInformation, &resp, now)
     }
 
     /// ControlDTCSetting (0x85).
@@ -1825,23 +1942,29 @@ where
         if payload.is_empty() {
             return self.nrc(
                 src,
-                0x85,
+                UdsCommand::ControlDTCSetting,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         }
 
-        let setting_type = payload[0] & 0x7F;
+        let setting_type = payload[0] & SUB_FUNCTION_VALUE_MASK;
         let option_record = &payload[1..];
 
         // 0x00, 0x03..=0x3F and 0x7F are reserved by ISO 14229-1.
-        if !matches!(setting_type, 0x01 | 0x02 | 0x40..=0x7E) {
-            return self.nrc(src, 0x85, H::Error::sub_function_not_supported(), now);
+        let setting = DtcSettingType::try_from(setting_type).ok();
+        if setting.is_none() && !matches!(setting_type, 0x40..=0x7E) {
+            return self.nrc(
+                src,
+                UdsCommand::ControlDTCSetting,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
 
-        let new_state = match setting_type {
-            0x01 => Some(true),
-            0x02 => Some(false),
+        let new_state = match setting {
+            Some(DtcSettingType::On) => Some(true),
+            Some(DtcSettingType::Off) => Some(false),
             _ => None,
         };
 
@@ -1854,9 +1977,9 @@ where
             let nrc_byte: u8 = error.into();
             if nrc_byte == H::Error::response_pending().into() {
                 let effect = new_state.map(PendingEffect::DtcSetting);
-                return self.begin_pending(src, 0x85, effect, now);
+                return self.begin_pending(src, UdsCommand::ControlDTCSetting, effect, now);
             }
-            return self.nrc_raw(src, 0x85, nrc_byte, now);
+            return self.nrc_raw(src, UdsCommand::ControlDTCSetting, nrc_byte, now);
         }
 
         if let Some(on) = new_state {
@@ -1867,7 +1990,7 @@ where
             return Ok(());
         }
 
-        self.pos(src, 0x85, &[setting_type], now)
+        self.pos(src, UdsCommand::ControlDTCSetting, &[setting_type], now)
     }
 
     fn on_communication_control(
@@ -1881,7 +2004,7 @@ where
         if payload.len() < 2 {
             return self.nrc(
                 src,
-                0x28,
+                UdsCommand::CommunicationControl,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1890,17 +2013,25 @@ where
         let control_type = frame.sub_function_value().unwrap_or(0);
         // Types 0x04 and 0x05 carry a two-byte node identification number after communicationType.
         // Types 0x06 to 0x3F and 0x7F are reserved by ISO 14229-1.
-        match control_type {
-            0x04 | 0x05 if payload.len() != 4 => {
+        match CommunicationLevel::try_from(control_type) {
+            Ok(
+                CommunicationLevel::EnableRxAndDisableTxWithEnhancedAddressInformation
+                | CommunicationLevel::EnableRxAndTxWithEnhancedAddressInformation,
+            ) if payload.len() != 4 => {
                 return self.nrc(
                     src,
-                    0x28,
+                    UdsCommand::CommunicationControl,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
             }
-            0x06..=0x3F | 0x7F => {
-                return self.nrc(src, 0x28, H::Error::sub_function_not_supported(), now);
+            _ if matches!(control_type, 0x06..=0x3F | 0x7F) => {
+                return self.nrc(
+                    src,
+                    UdsCommand::CommunicationControl,
+                    H::Error::sub_function_not_supported(),
+                    now,
+                );
             }
             _ => {}
         }
@@ -1914,7 +2045,7 @@ where
             return Ok(());
         }
 
-        self.pos(src, 0x28, &[control_type], now)
+        self.pos(src, UdsCommand::CommunicationControl, &[control_type], now)
     }
 
     fn on_io_control(
@@ -1928,7 +2059,7 @@ where
         if payload.len() < 3 {
             return self.nrc(
                 src,
-                0x2F,
+                UdsCommand::InputOutputControlByIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -1944,7 +2075,12 @@ where
             .config
             .did_io_controllable(did, self.session.session_type)
         {
-            return self.nrc(src, 0x2F, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::InputOutputControlByIdentifier,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
         let required_sec = self
             .config
@@ -1952,7 +2088,7 @@ where
             .map(|d| d.security_level)
             .unwrap_or(0);
         if let Err(nrc) = self.guard_security(required_sec) {
-            return self.nrc_raw(src, 0x2F, nrc, now);
+            return self.nrc_raw(src, UdsCommand::InputOutputControlByIdentifier, nrc, now);
         }
 
         let mut buf = [0u8; MAX_FRAME];
@@ -1970,9 +2106,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x2F, now);
+            return self.nrc_too_long(src, UdsCommand::InputOutputControlByIdentifier, now);
         }
-        self.pos(src, 0x2F, &resp, now)
+        self.pos(src, UdsCommand::InputOutputControlByIdentifier, &resp, now)
     }
 
     fn on_request_download(
@@ -1991,7 +2127,7 @@ where
             _ => {
                 return self.nrc(
                     src,
-                    0x34,
+                    UdsCommand::RequestDownload,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -2001,7 +2137,12 @@ where
         // A zero length nibble leaves the address or the size empty. ISO 14229-1 refuses that as
         // requestOutOfRange, before the handler runs.
         if request.memory_address.is_empty() || request.memory_size.is_empty() {
-            return self.nrc(src, 0x34, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::RequestDownload,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
 
         // dataFormatIdentifier: high nibble is the compression method, low nibble the encrypting
@@ -2022,15 +2163,21 @@ where
                 len
             }
             Err(error) => {
-                return self.refuse_transfer_step(src, 0x34, error, Some(0x01), now);
+                return self.refuse_transfer_step(
+                    src,
+                    UdsCommand::RequestDownload,
+                    error,
+                    Some(0x01),
+                    now,
+                );
             }
         };
 
         let Some(data) = buf.get(..len) else {
-            return self.nrc_too_long(src, 0x34, now);
+            return self.nrc_too_long(src, UdsCommand::RequestDownload, now);
         };
 
-        self.pos(src, 0x34, data, now)
+        self.pos(src, UdsCommand::RequestDownload, data, now)
     }
 
     fn on_transfer_data(
@@ -2044,7 +2191,7 @@ where
         if payload.is_empty() {
             return self.nrc(
                 src,
-                0x36,
+                UdsCommand::TransferData,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2053,10 +2200,20 @@ where
         // Blocks are accepted only inside an open download, and in sequence.
         let block_seq = payload[0];
         let Some(expected) = self.transfer else {
-            return self.nrc(src, 0x36, H::Error::request_sequence_error(), now);
+            return self.nrc(
+                src,
+                UdsCommand::TransferData,
+                H::Error::request_sequence_error(),
+                now,
+            );
         };
         if block_seq != expected {
-            return self.nrc(src, 0x36, H::Error::wrong_block_sequence_counter(), now);
+            return self.nrc(
+                src,
+                UdsCommand::TransferData,
+                H::Error::wrong_block_sequence_counter(),
+                now,
+            );
         }
 
         let data = payload.get(1..).unwrap_or(&[]);
@@ -2069,7 +2226,13 @@ where
                 len
             }
             Err(error) => {
-                return self.refuse_transfer_step(src, 0x36, error, Some(next), now);
+                return self.refuse_transfer_step(
+                    src,
+                    UdsCommand::TransferData,
+                    error,
+                    Some(next),
+                    now,
+                );
             }
         };
 
@@ -2079,9 +2242,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x36, now);
+            return self.nrc_too_long(src, UdsCommand::TransferData, now);
         }
-        self.pos(src, 0x36, &resp, now)
+        self.pos(src, UdsCommand::TransferData, &resp, now)
     }
 
     fn on_transfer_exit(
@@ -2092,7 +2255,12 @@ where
         now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
         if self.transfer.is_none() {
-            return self.nrc(src, 0x37, H::Error::request_sequence_error(), now);
+            return self.nrc(
+                src,
+                UdsCommand::RequestTransferExit,
+                H::Error::request_sequence_error(),
+                now,
+            );
         }
 
         let parameter_record = frame.payload();
@@ -2107,15 +2275,21 @@ where
                 len
             }
             Err(error) => {
-                return self.refuse_transfer_step(src, 0x37, error, None, now);
+                return self.refuse_transfer_step(
+                    src,
+                    UdsCommand::RequestTransferExit,
+                    error,
+                    None,
+                    now,
+                );
             }
         };
 
         let Some(data) = buf.get(..len) else {
-            return self.nrc_too_long(src, 0x37, now);
+            return self.nrc_too_long(src, UdsCommand::RequestTransferExit, now);
         };
 
-        self.pos(src, 0x37, data, now)
+        self.pos(src, UdsCommand::RequestTransferExit, data, now)
     }
 
     fn on_file_transfer(
@@ -2129,7 +2303,7 @@ where
         if payload.len() < 3 {
             return self.nrc(
                 src,
-                0x38,
+                UdsCommand::RequestFileTransfer,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2142,7 +2316,7 @@ where
         let Some(path) = payload.get(3..3 + path_len) else {
             return self.nrc(
                 src,
-                0x38,
+                UdsCommand::RequestFileTransfer,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2155,10 +2329,10 @@ where
             .map_err(ServerError::Handler)?;
 
         let Some(data) = buf.get(..len) else {
-            return self.nrc_too_long(src, 0x38, now);
+            return self.nrc_too_long(src, UdsCommand::RequestFileTransfer, now);
         };
 
-        self.pos(src, 0x38, data, now)
+        self.pos(src, UdsCommand::RequestFileTransfer, data, now)
     }
 
     /// ReadMemoryByAddress (0x23).
@@ -2177,7 +2351,7 @@ where
             _ => {
                 return self.nrc(
                     src,
-                    0x23,
+                    UdsCommand::ReadMemoryByAddress,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -2187,7 +2361,12 @@ where
         // A zero length nibble leaves the address or the size empty. ISO 14229-1 refuses that as
         // requestOutOfRange, before the hook runs.
         if request.memory_address.is_empty() || request.memory_size.is_empty() {
-            return self.nrc(src, 0x23, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::ReadMemoryByAddress,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
 
         let mut buf = [0u8; MAX_FRAME];
@@ -2197,10 +2376,10 @@ where
             .map_err(ServerError::Handler)?;
 
         let Some(data) = buf.get(..len) else {
-            return self.nrc_too_long(src, 0x23, now);
+            return self.nrc_too_long(src, UdsCommand::ReadMemoryByAddress, now);
         };
 
-        self.pos(src, 0x23, data, now)
+        self.pos(src, UdsCommand::ReadMemoryByAddress, data, now)
     }
 
     /// ReadScalingDataByIdentifier (0x24).
@@ -2217,7 +2396,7 @@ where
         let &[did_high, did_low] = frame.payload() else {
             return self.nrc(
                 src,
-                0x24,
+                UdsCommand::ReadScalingDataByIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2225,7 +2404,12 @@ where
         let did = u16::from_be_bytes([did_high, did_low]);
 
         if !self.config.did_readable(did, self.session.session_type) {
-            return self.nrc(src, 0x24, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::ReadScalingDataByIdentifier,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
         let required_sec = self
             .config
@@ -2233,7 +2417,7 @@ where
             .map(|d| d.security_level)
             .unwrap_or(0);
         if let Err(nrc) = self.guard_security(required_sec) {
-            return self.nrc_raw(src, 0x24, nrc, now);
+            return self.nrc_raw(src, UdsCommand::ReadScalingDataByIdentifier, nrc, now);
         }
 
         let mut buf = [0u8; MAX_FRAME];
@@ -2248,9 +2432,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x24, now);
+            return self.nrc_too_long(src, UdsCommand::ReadScalingDataByIdentifier, now);
         }
-        self.pos(src, 0x24, &resp, now)
+        self.pos(src, UdsCommand::ReadScalingDataByIdentifier, &resp, now)
     }
 
     /// Authentication (0x29).
@@ -2268,13 +2452,18 @@ where
         let Some(sub_function) = frame.sub_function_value() else {
             return self.nrc(
                 src,
-                0x29,
+                UdsCommand::Authentication,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         };
-        if sub_function > 0x08 {
-            return self.nrc(src, 0x29, H::Error::sub_function_not_supported(), now);
+        if AuthenticationSubFunction::try_from(sub_function).is_err() {
+            return self.nrc(
+                src,
+                UdsCommand::Authentication,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
         let data = frame.payload().get(1..).unwrap_or(&[]);
 
@@ -2294,9 +2483,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x29, now);
+            return self.nrc_too_long(src, UdsCommand::Authentication, now);
         }
-        self.pos(src, 0x29, &resp, now)
+        self.pos(src, UdsCommand::Authentication, &resp, now)
     }
 
     /// DynamicallyDefineDataIdentifier (0x2C).
@@ -2315,20 +2504,25 @@ where
         let Some(sub_function) = frame.sub_function_value() else {
             return self.nrc(
                 src,
-                0x2C,
+                UdsCommand::DynamicallyDefineDataIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         };
-        if !matches!(sub_function, 0x01..=0x03) {
-            return self.nrc(src, 0x2C, H::Error::sub_function_not_supported(), now);
+        if DataDefinitionType::try_from(sub_function).is_err() {
+            return self.nrc(
+                src,
+                UdsCommand::DynamicallyDefineDataIdentifier,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
 
         let rest = payload.get(1..).unwrap_or(&[]);
         if rest.len() < 2 {
             return self.nrc(
                 src,
-                0x2C,
+                UdsCommand::DynamicallyDefineDataIdentifier,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2342,7 +2536,12 @@ where
         if suppressed {
             return Ok(());
         }
-        self.pos(src, 0x2C, &[sub_function, rest[0], rest[1]], now)
+        self.pos(
+            src,
+            UdsCommand::DynamicallyDefineDataIdentifier,
+            &[sub_function, rest[0], rest[1]],
+            now,
+        )
     }
 
     /// RequestUpload (0x35).
@@ -2361,7 +2560,7 @@ where
             _ => {
                 return self.nrc(
                     src,
-                    0x35,
+                    UdsCommand::RequestUpload,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -2371,7 +2570,12 @@ where
         // A zero length nibble leaves the address or the size empty. ISO 14229-1 refuses that as
         // requestOutOfRange, before the hook runs.
         if request.memory_address.is_empty() || request.memory_size.is_empty() {
-            return self.nrc(src, 0x35, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::RequestUpload,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
 
         let mut buf = [0u8; MAX_FRAME];
@@ -2390,10 +2594,10 @@ where
         self.transfer = Some(0x01);
 
         let Some(data) = buf.get(..len) else {
-            return self.nrc_too_long(src, 0x35, now);
+            return self.nrc_too_long(src, UdsCommand::RequestUpload, now);
         };
 
-        self.pos(src, 0x35, data, now)
+        self.pos(src, UdsCommand::RequestUpload, data, now)
     }
 
     /// WriteMemoryByAddress (0x3D).
@@ -2412,7 +2616,7 @@ where
             Err(_) => {
                 return self.nrc(
                     src,
-                    0x3D,
+                    UdsCommand::WriteMemoryByAddress,
                     H::Error::incorrect_message_length_or_invalid_format(),
                     now,
                 );
@@ -2422,7 +2626,12 @@ where
         // A zero length nibble leaves the address or the size empty. ISO 14229-1 refuses that as
         // requestOutOfRange, before the hook runs.
         if request.memory_address.is_empty() || request.memory_size.is_empty() {
-            return self.nrc(src, 0x3D, H::Error::request_out_of_range(), now);
+            return self.nrc(
+                src,
+                UdsCommand::WriteMemoryByAddress,
+                H::Error::request_out_of_range(),
+                now,
+            );
         }
 
         self.handler
@@ -2440,9 +2649,9 @@ where
             || resp.extend_from_slice(request.memory_address).is_err()
             || resp.extend_from_slice(request.memory_size).is_err()
         {
-            return self.nrc_too_long(src, 0x3D, now);
+            return self.nrc_too_long(src, UdsCommand::WriteMemoryByAddress, now);
         }
-        self.pos(src, 0x3D, &resp, now)
+        self.pos(src, UdsCommand::WriteMemoryByAddress, &resp, now)
     }
 
     /// SecuredDataTransmission (0x84).
@@ -2461,7 +2670,7 @@ where
         if SecuredDataTransmissionRequest::decode(&mut cursor).is_err() {
             return self.nrc(
                 src,
-                0x84,
+                UdsCommand::SecuredDataTransmission,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2474,10 +2683,10 @@ where
             .map_err(ServerError::Handler)?;
 
         let Some(data) = buf.get(..len) else {
-            return self.nrc_too_long(src, 0x84, now);
+            return self.nrc_too_long(src, UdsCommand::SecuredDataTransmission, now);
         };
 
-        self.pos(src, 0x84, data, now)
+        self.pos(src, UdsCommand::SecuredDataTransmission, data, now)
     }
 
     /// ResponseOnEvent (0x86).
@@ -2495,14 +2704,19 @@ where
         let Some(sub_function) = frame.sub_function_value() else {
             return self.nrc(
                 src,
-                0x86,
+                UdsCommand::ResponseOnEvent,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         };
-        let event_type = sub_function & 0x3F;
-        if !matches!(event_type, 0x00 | 0x01 | 0x03..=0x09) {
-            return self.nrc(src, 0x86, H::Error::sub_function_not_supported(), now);
+        let event_type = sub_function & ResponseOnEventType::EVENT_TYPE_MASK;
+        if ResponseOnEventType::try_from(event_type).is_err() {
+            return self.nrc(
+                src,
+                UdsCommand::ResponseOnEvent,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
 
         // Each event type has its own parameter record, which the typed codec reads. A record
@@ -2511,7 +2725,7 @@ where
         if ResponseOnEventRequest::decode(&mut cursor).is_err() || !cursor.is_empty() {
             return self.nrc(
                 src,
-                0x86,
+                UdsCommand::ResponseOnEvent,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2534,9 +2748,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x86, now);
+            return self.nrc_too_long(src, UdsCommand::ResponseOnEvent, now);
         }
-        self.pos(src, 0x86, &resp, now)
+        self.pos(src, UdsCommand::ResponseOnEvent, &resp, now)
     }
 
     /// LinkControl (0x87).
@@ -2553,13 +2767,19 @@ where
         let Some(link_control_type) = frame.sub_function_value() else {
             return self.nrc(
                 src,
-                0x87,
+                UdsCommand::LinkControl,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
         };
-        if !matches!(link_control_type, 0x01..=0x03 | 0x40..=0x7E) {
-            return self.nrc(src, 0x87, H::Error::sub_function_not_supported(), now);
+        let link_type = LinkControlType::try_from(link_control_type).ok();
+        if link_type.is_none() && !matches!(link_control_type, 0x40..=0x7E) {
+            return self.nrc(
+                src,
+                UdsCommand::LinkControl,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
         }
         let data = frame.payload().get(1..).unwrap_or(&[]);
 
@@ -2568,9 +2788,13 @@ where
         // shortcut: type 0x03 and the manufacturer range 0x40 to 0x7E keep any record, because
         // the codec's transition-mode request does not match the ISO layout. Check it first.
         let mut cursor = data;
-        let record_ok = match link_control_type {
-            0x01 => VerifyModeTransitionWithFixedParameterRequest::decode(&mut cursor).is_ok(),
-            0x02 => VerifyModeTransitionWithSpecificParameterRequest::decode(&mut cursor).is_ok(),
+        let record_ok = match link_type {
+            Some(LinkControlType::VerifyModeTransitionWithFixedParameter) => {
+                VerifyModeTransitionWithFixedParameterRequest::decode(&mut cursor).is_ok()
+            }
+            Some(LinkControlType::VerifyModeTransitionWithSpecificParameter) => {
+                VerifyModeTransitionWithSpecificParameterRequest::decode(&mut cursor).is_ok()
+            }
             _ => {
                 cursor = &[];
                 true
@@ -2579,7 +2803,7 @@ where
         if !record_ok || !cursor.is_empty() {
             return self.nrc(
                 src,
-                0x87,
+                UdsCommand::LinkControl,
                 H::Error::incorrect_message_length_or_invalid_format(),
                 now,
             );
@@ -2601,9 +2825,9 @@ where
                 .get(..len)
                 .is_none_or(|d| resp.extend_from_slice(d).is_err())
         {
-            return self.nrc_too_long(src, 0x87, now);
+            return self.nrc_too_long(src, UdsCommand::LinkControl, now);
         }
-        self.pos(src, 0x87, &resp, now)
+        self.pos(src, UdsCommand::LinkControl, &resp, now)
     }
 
     // endregion: Service handlers

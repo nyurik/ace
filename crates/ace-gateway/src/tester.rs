@@ -30,6 +30,7 @@ use ace_doip::automotive_diag::doip::{
     ActivationCode, ActivationCodeByte, ActivationType, ActivationTypeByte, PayloadType,
     ProtocolVersion,
 };
+use ace_doip::automotive_diag::uds::UdsCommand;
 use ace_doip::error::DoipError;
 use ace_doip::ext::DoipFrameExt;
 use ace_doip::header::DoipHeader;
@@ -43,6 +44,9 @@ use ace_proto::doip::constants::{
 };
 
 // endregion: Imports
+
+/// `DiagnosticSessionControl` service identifier, as carried in client events.
+const DSC_SID: u8 = UdsCommand::DiagnosticSessionControl.to_repr();
 
 // region: ConnectionId
 
@@ -707,7 +711,7 @@ impl<
             // PositiveResponse{sid: 0x10} event is ever actually observed,
             // so this is where learned P2/P2* timing must be applied.
             for client_event in &client_events {
-                if let ClientEvent::PositiveResponse { sid: 0x10, data } = client_event {
+                if let ClientEvent::PositiveResponse { sid: DSC_SID, data } = client_event {
                     target.update_timing_from_dsc(data);
                 }
             }

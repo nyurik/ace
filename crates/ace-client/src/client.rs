@@ -6,6 +6,9 @@ use ace_core::io::{InboundFrame, NodeAddress};
 use ace_core::storage::CapacityError;
 use ace_proto::UdsFrame;
 use ace_proto::common::RawFrame;
+use ace_uds::automotive_diag::uds::{
+    NEGATIVE_RESPONSE_SID, POSITIVE_RESPONSE_SID_OFFSET, UdsError,
+};
 use ace_uds::ext::UdsFrameExt;
 
 use crate::ClientError;
@@ -138,12 +141,12 @@ impl<
 
         // region: Negative response [0x7F, requested_sid, nrc]
 
-        if first == 0x7F {
+        if first == NEGATIVE_RESPONSE_SID {
             let requested_sid = data.get(1).copied().unwrap_or(0);
             let nrc = data.get(2).copied().unwrap_or(0);
 
             // 0x78 Response Pending - extend deadline, keep pending, emit event
-            if nrc == 0x78 {
+            if nrc == UdsError::RequestCorrectlyReceivedResponsePending.to_repr() {
                 if let Some(p) = self.pending.iter_mut().find(|p| p.sid == requested_sid) {
                     p.extend(now, self.config.p2_extended_timeout);
 
@@ -195,8 +198,8 @@ impl<
         //
         // UDS positive response SID = request SID | 0x40.
         // 0x7F is already handled above so cannot reach here.
-        if first & 0x40 != 0 {
-            let request_sid = first & !0x40u8;
+        if first & POSITIVE_RESPONSE_SID_OFFSET != 0 {
+            let request_sid = first & !POSITIVE_RESPONSE_SID_OFFSET;
 
             if self.complete_pending(request_sid) {
                 let payload = frame.payload();
