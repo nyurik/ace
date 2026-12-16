@@ -272,8 +272,8 @@ fn a_second_request_while_pending_is_refused() {
     );
 }
 
-/// A suppressed TesterPresent (`3E 80`) while a request is pending keeps the session alive and
-/// gets no answer, physically or functionally addressed.
+/// A suppressed TesterPresent (`3E 80`) while a request is pending gets no answer (no
+/// busyRepeatRequest), physically or functionally addressed.
 #[test]
 fn a_suppressed_tester_present_while_pending_is_accepted_silently() {
     let mut s = server();
