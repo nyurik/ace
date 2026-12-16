@@ -1,6 +1,6 @@
 use ace_core::codec::{FrameRead, FrameWrite, Writer};
 use ace_core::{CodecError, codec_err_str};
-use automotive_diag::uds::{POSITIVE_RESPONSE_SID_OFFSET, UdsCommand};
+use automotive_diag::uds::{NEGATIVE_RESPONSE_SID, UdsCommand};
 
 use crate::UdsError;
 
@@ -53,12 +53,10 @@ impl<'a> FrameRead<'a> for ServiceIdentifier {
                 .map(Self::UdsServiceRequest)
                 .map_err(|_| unknown()),
             0x41..=0x4F => Ok(Self::EmissionsSpecificServicePositiveResponse(byte)),
-            0x50..=0x7E | 0xC4..=0xC7 => {
-                UdsCommand::try_from(byte.wrapping_sub(POSITIVE_RESPONSE_SID_OFFSET))
-                    .map(Self::UdsServiceResponse)
-                    .map_err(|_| unknown())
-            }
-            0x7F => Ok(Self::NegativeResponse),
+            0x50..=0x7E | 0xC4..=0xC7 => UdsCommand::from_positive_response_sid(byte)
+                .map(Self::UdsServiceResponse)
+                .ok_or_else(unknown),
+            NEGATIVE_RESPONSE_SID => Ok(Self::NegativeResponse),
             0x88 => Ok(Self::ServiceRequests(byte)),
             0xBA..=0xBE => Ok(Self::SystemSupplierServiceRequests(byte)),
             0xC3 | 0xC8 => Ok(Self::ServiceRequestsPositiveResponse(byte)),
@@ -86,7 +84,7 @@ impl ServiceIdentifier {
         match self {
             ServiceIdentifier::UdsServiceRequest(cmd) => u8::from(*cmd),
             ServiceIdentifier::UdsServiceResponse(cmd) => cmd.positive_response_sid(),
-            ServiceIdentifier::NegativeResponse => 0x7F,
+            ServiceIdentifier::NegativeResponse => NEGATIVE_RESPONSE_SID,
             ServiceIdentifier::NotApplicable(v)
             | ServiceIdentifier::EmissionsSpecificServiceRequest(v)
             | ServiceIdentifier::EmissionsSpecificServicePositiveResponse(v)
@@ -106,22 +104,7 @@ impl ServiceIdentifier {
     pub fn has_sub_function(&self) -> bool {
         match self {
             ServiceIdentifier::UdsServiceRequest(cmd)
-            | ServiceIdentifier::UdsServiceResponse(cmd) => matches!(
-                cmd,
-                UdsCommand::DiagnosticSessionControl
-                    | UdsCommand::ECUReset
-                    | UdsCommand::SecurityAccess
-                    | UdsCommand::CommunicationControl
-                    | UdsCommand::Authentication
-                    | UdsCommand::TesterPresent
-                    | UdsCommand::ControlDTCSetting
-                    | UdsCommand::ResponseOnEvent
-                    | UdsCommand::LinkControl
-                    | UdsCommand::ReadDTCInformation
-                    | UdsCommand::RoutineControl
-                    | UdsCommand::ReadDataByPeriodicIdentifier
-                    | UdsCommand::DynamicallyDefineDataIdentifier
-            ),
+            | ServiceIdentifier::UdsServiceResponse(cmd) => cmd.has_sub_function(),
             _ => false,
         }
     }

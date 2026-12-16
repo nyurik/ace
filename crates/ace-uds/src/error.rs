@@ -83,7 +83,6 @@ pub enum ValidationError {
     InvalidCommunicationReserved(u8),
     InvalidSubnet(u8),
     ServiceSpecific(heapless::String<64>),
-    InvalidDtcGroup(u32),
 }
 
 // endregion: ValidationError
@@ -132,9 +131,6 @@ impl core::fmt::Display for ValidationError {
             }
             ValidationError::InvalidEventType(byte) => {
                 write!(f, "invalid eventType: 0x{:02X}", byte)
-            }
-            ValidationError::InvalidDtcGroup(byte) => {
-                write!(f, "invalid dtcGroup: 0x{:02X}", byte)
             }
         }
     }

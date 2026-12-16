@@ -1,11 +1,11 @@
 use ace_core::codec::FrameRead;
 use ace_proto::common::{RawFrame, RawFrameMut};
 use ace_proto::uds::{UdsFrame, UdsFrameMut};
+use automotive_diag::uds::SubFunctionByte;
 
 use crate::constants::{
     MIN_FRAME_LEN, MIN_SUB_FUNCTION_FRAME_LEN, NEGATIVE_RESPONSE_NRC_OFFSET,
-    NEGATIVE_RESPONSE_REQUESTED_SID_OFFSET, SUB_FUNCTION_OFFSET, SUB_FUNCTION_VALUE_MASK,
-    SUPPRESS_POSITIVE_RESPONSE_MASK,
+    NEGATIVE_RESPONSE_REQUESTED_SID_OFFSET, SUB_FUNCTION_OFFSET,
 };
 use crate::error::{UdsError, ValidationError};
 use crate::message::{ServiceIdentifier, UdsMessage, decode_message};
@@ -63,7 +63,8 @@ pub trait UdsFrameExt<'a> {
     /// bit masked off.
     #[must_use]
     fn sub_function_value(&self) -> Option<u8> {
-        self.sub_function().map(|sf| sf & SUB_FUNCTION_VALUE_MASK)
+        self.sub_function()
+            .map(|sf| SubFunctionByte::from_raw(sf).value())
     }
 
     /// Returns `true` if the suppress positive response bit is set in the
@@ -203,7 +204,7 @@ impl<'a> UdsFrameExt<'a> for UdsFrame<'a> {
 
     fn is_suppressed(&self) -> bool {
         match self.sub_function() {
-            Some(sf) => sf & SUPPRESS_POSITIVE_RESPONSE_MASK != 0,
+            Some(sf) => SubFunctionByte::from_raw(sf).suppress_pos_rsp_msg(),
             None => false,
         }
     }
@@ -340,7 +341,9 @@ impl<'a> UdsFrameMutExt<'a> for UdsFrameMut<'a> {
             return;
         }
         if let Some(sf) = self.as_bytes_mut().get_mut(SUB_FUNCTION_OFFSET) {
-            *sf |= SUPPRESS_POSITIVE_RESPONSE_MASK;
+            *sf = SubFunctionByte::from_raw(*sf)
+                .with_suppress_pos_rsp_msg(true)
+                .raw();
         }
     }
 
@@ -349,7 +352,9 @@ impl<'a> UdsFrameMutExt<'a> for UdsFrameMut<'a> {
             return;
         }
         if let Some(sf) = self.as_bytes_mut().get_mut(SUB_FUNCTION_OFFSET) {
-            *sf &= SUB_FUNCTION_VALUE_MASK;
+            *sf = SubFunctionByte::from_raw(*sf)
+                .with_suppress_pos_rsp_msg(false)
+                .raw();
         }
     }
 }

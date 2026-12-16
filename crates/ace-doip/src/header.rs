@@ -17,16 +17,13 @@ pub struct DoipHeader {
 
 /// Reserved protocol version byte (`automotive_diag` does not name it).
 const RESERVED_VERSION: u8 = 0x00;
-/// Default protocol version byte, valid in vehicle identification requests
-/// (`automotive_diag` does not name it).
-const DEFAULT_VERSION: u8 = 0xFF;
 
 /// Returns the version if it is one of the values this crate has always accepted: the four ISO
-/// 13400 versions plus the reserved (`0x00`) and default (`0xFF`) bytes.
+/// 13400 versions, the default (`0xFF`) byte, and the reserved (`0x00`) byte.
 #[must_use]
 pub fn supported_protocol_version(byte: u8) -> Option<ProtocolVersionByte> {
     match ProtocolVersionByte::from(byte) {
-        ByteWrapper::Extended(v) if v != RESERVED_VERSION && v != DEFAULT_VERSION => None,
+        ByteWrapper::Extended(v) if v != RESERVED_VERSION => None,
         version => Some(version),
     }
 }

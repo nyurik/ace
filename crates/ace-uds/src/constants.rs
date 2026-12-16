@@ -35,9 +35,10 @@ pub const MIN_NEGATIVE_RESPONSE_LEN: usize = 3;
 
 /// Bit mask for the suppress positive response bit in the sub-function byte.
 /// Per ISO 14229, bit 7 of the sub-function byte controls response suppression.
-pub const SUPPRESS_POSITIVE_RESPONSE_MASK: u8 = 0x80;
+pub const SUPPRESS_POSITIVE_RESPONSE_MASK: u8 =
+    automotive_diag::uds::SUPPRESS_POS_RSP_MSG_INDICATION_BIT;
 
 /// Bit mask for extracting the sub-function value without the suppress bit.
-pub const SUB_FUNCTION_VALUE_MASK: u8 = 0x7F;
+pub const SUB_FUNCTION_VALUE_MASK: u8 = automotive_diag::uds::SUB_FUNCTION_VALUE_MASK;
 
 // endregion: Sub-Function Masks

@@ -1,5 +1,5 @@
 use ace_macros::FrameCodec;
-use automotive_diag::uds::AuthenticationReturnParameterByte;
+use automotive_diag::uds::{AuthenticationReturnParameterByte, AuthenticationSubFunction};
 
 use crate::UdsError;
 
@@ -7,23 +7,23 @@ use crate::UdsError;
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum AuthenticationResponse<'a> {
-    #[frame(id = 0x00)]
+    #[frame(id = AuthenticationSubFunction::DeAuthenticate)]
     DeAuthenticateResponse(DeAuthenticateResponse),
-    #[frame(id = 0x01)]
+    #[frame(id = AuthenticationSubFunction::VerifyCertificateUnidirectional)]
     VerifyCertificateUnidirectionalResponse(VerifyCertificateUnidirectionalResponse<'a>),
-    #[frame(id = 0x02)]
+    #[frame(id = AuthenticationSubFunction::VerifyCertificateBidirectional)]
     VerifyCertificateBidirectionalResponse(VerifyCertificateBidirectionalResponse<'a>),
-    #[frame(id = 0x03)]
+    #[frame(id = AuthenticationSubFunction::ProofOfOwnership)]
     ProofOfOwnershipResponse(ProofOfOwnershipResponse<'a>),
-    #[frame(id = 0x04)]
+    #[frame(id = AuthenticationSubFunction::TransmitCertificate)]
     TransmitCertificateResponse(TransmitCertificateResponse),
-    #[frame(id = 0x05)]
+    #[frame(id = AuthenticationSubFunction::RequestChallengeForAuthentication)]
     RequestChallengeForAuthenticationResponse(RequestChallengeForAuthenticationResponse<'a>),
-    #[frame(id = 0x06)]
+    #[frame(id = AuthenticationSubFunction::VerifyProofOfOwnershipUnidirectional)]
     VerifyProofOfOwnershipUnidirectionalResponse(VerifyProofOfOwnershipUnidirectionalResponse<'a>),
-    #[frame(id = 0x07)]
+    #[frame(id = AuthenticationSubFunction::VerifyProofOfOwnershipBidirectional)]
     VerifyProofOfOwnershipBidirectionalResponse(VerifyProofOfOwnershipBidirectionalResponse<'a>),
-    #[frame(id = 0x08)]
+    #[frame(id = AuthenticationSubFunction::AuthenticationConfiguration)]
     AuthenticationConfigurationResponse(AuthenticationConfigurationResponse),
 }
 

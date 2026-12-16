@@ -6,6 +6,7 @@ use ace_core::storage::CapacityError;
 use ace_core::{AddressMode, FrameRead, Vec};
 use ace_proto::uds::UdsFrame;
 use ace_uds::automotive_diag::uds::UdsCommand;
+use ace_uds::constants::{SUB_FUNCTION_VALUE_MASK, SUPPRESS_POSITIVE_RESPONSE_MASK};
 use ace_uds::ext::UdsFrameExt;
 use ace_uds::message::{
     ReadDtcInformationRequest, ReadMemoryByAddressRequest, RequestDownloadRequest,
@@ -1557,9 +1558,12 @@ where
         suppressed: bool,
         now: Instant,
     ) -> Result<(), ServerError<H::Error>> {
-        // The transmission mode is the sub-function byte. Its suppress bit is masked off, and the
-        // identifiers follow it.
-        let Some(mode) = frame.sub_function_value() else {
+        // The transmission mode is a data byte (not a UDS sub-function). Its top bit is masked off
+        // and still honoured as suppress, and the identifiers follow it.
+        let mode_byte = frame.payload().first().copied();
+        let suppressed =
+            suppressed || mode_byte.is_some_and(|m| m & SUPPRESS_POSITIVE_RESPONSE_MASK != 0);
+        let Some(mode) = mode_byte.map(|m| m & SUB_FUNCTION_VALUE_MASK) else {
             return self.nrc(
                 src,
                 0x2A,

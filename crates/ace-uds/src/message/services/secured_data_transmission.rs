@@ -1,4 +1,5 @@
 use ace_macros::{FrameCodec, FrameWrite};
+use automotive_diag::uds::NEGATIVE_RESPONSE_SID;
 
 use crate::UdsError;
 use crate::message::{CodecError, FrameRead, FrameWrite};
@@ -77,7 +78,7 @@ impl<'a> FrameRead<'a> for SecuredDataTransmissionResponse<'a> {
         };
 
         match buf[7] {
-            0x7F => Ok(Self::NegativeInternalMessageResponse(
+            NEGATIVE_RESPONSE_SID => Ok(Self::NegativeInternalMessageResponse(
                 NegativeInternalMessageResponse::decode(buf)?,
             )),
             _ => Ok(Self::PositiveInternalMessageResponse(

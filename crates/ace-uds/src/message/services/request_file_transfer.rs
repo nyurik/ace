@@ -1,5 +1,6 @@
 use ace_core::{FrameRead, take_n};
 use ace_macros::{FrameCodec, FrameWrite};
+use automotive_diag::uds::FileTransferMode;
 
 use crate::UdsError;
 
@@ -7,15 +8,15 @@ use crate::UdsError;
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum RequestFileTransferRequest<'a> {
-    #[frame(id = 0x01)]
+    #[frame(id = FileTransferMode::AddFile)]
     AddFile(AddFileRequest<'a>),
-    #[frame(id = 0x02)]
+    #[frame(id = FileTransferMode::DeleteFile)]
     DeleteFile(DeleteFileRequest<'a>),
-    #[frame(id = 0x03)]
+    #[frame(id = FileTransferMode::ReplaceFile)]
     ReplaceFile(ReplaceFileRequest<'a>),
-    #[frame(id = 0x04)]
+    #[frame(id = FileTransferMode::ReadFile)]
     ReadFile(ReadFileRequest<'a>),
-    #[frame(id = 0x05)]
+    #[frame(id = FileTransferMode::ReadDir)]
     ReadDir(ReadDirRequest<'a>),
 }
 
@@ -177,15 +178,15 @@ impl<'a> FrameRead<'a> for ReadDirRequest<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum RequestFileTransferResponse<'a> {
-    #[frame(id = 0x01)]
+    #[frame(id = FileTransferMode::AddFile)]
     AddFile(AddFileResponse<'a>),
-    #[frame(id = 0x02)]
+    #[frame(id = FileTransferMode::DeleteFile)]
     DeleteFile(DeleteFileResponse),
-    #[frame(id = 0x03)]
+    #[frame(id = FileTransferMode::ReplaceFile)]
     ReplaceFile(ReplaceFileResponse<'a>),
-    #[frame(id = 0x04)]
+    #[frame(id = FileTransferMode::ReadFile)]
     ReadFile(ReadFileResponse<'a>),
-    #[frame(id = 0x05)]
+    #[frame(id = FileTransferMode::ReadDir)]
     ReadDir(ReadDirResponse<'a>),
 }
 
