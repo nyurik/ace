@@ -5,6 +5,7 @@ use crate::UdsError;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum AuthenticationResponse<'a> {
     #[frame(id = 0x00)]
     DeAuthenticateResponse(DeAuthenticateResponse),
@@ -29,6 +30,7 @@ pub enum AuthenticationResponse<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum AuthenticationReturnParameter {
     #[frame(id = 0x00)]
     RequestAccepted,

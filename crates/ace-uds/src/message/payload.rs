@@ -3,6 +3,7 @@ use crate::message::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum UdsPayload<'a> {
     DiagnosticSessionControlRequest(DiagnosticSessionControlRequest),
     DiagnosticSessionControlResponse(DiagnosticSessionControlResponse),

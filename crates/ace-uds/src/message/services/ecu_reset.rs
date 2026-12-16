@@ -13,6 +13,7 @@ pub struct EcuResetRequest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ResetType {
     #[frame(id_pat = "0x00 | 0x06..=0x3F | 0x7F")]
     IsoSaeReserved(u8),
@@ -42,6 +43,7 @@ pub enum ResetType {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum EcuResetResponse {
     #[frame(id_pat = "0x00 | 0x06..=0x3F | 0x7F")]
     IsoSaeReserved(u8),
@@ -71,6 +73,7 @@ pub struct EnableRapidPowerShutDown {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum PowerDownTime {
     #[frame(id_pat = "0x00..=0xFE")]
     Valid(u8),

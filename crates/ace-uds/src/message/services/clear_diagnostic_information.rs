@@ -17,6 +17,7 @@ pub struct ClearDiagnosticInformationResponse {}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum DtcGroup {
     Reserved([u8; 3]),
     VehicleManufacturerSpecific([u8; 3]),
@@ -68,6 +69,7 @@ impl ace_core::codec::FrameWrite for DtcGroup {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum FunctionalGroup {
     #[frame(id_pat = "0x00..=0x32 | 0x34..=0xCF | 0xE0..=0xFD | 0xFF")]
     IsoSaeReserved(u8),

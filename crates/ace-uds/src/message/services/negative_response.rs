@@ -16,6 +16,7 @@ pub struct NegativeResponse {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum NegativeResponseCode {
     #[frame(id = 0x00)]
     PositiveResponse,

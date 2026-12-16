@@ -13,6 +13,7 @@ pub struct GenericNack {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum NackCode {
     #[frame(id = 0x00)]
     IncorrectPatternFormat,

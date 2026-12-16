@@ -17,6 +17,7 @@ pub struct DiagnosticMessageAck<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum DiagnosticAckCode {
     #[frame(id = 0x00)]
     Acknowledged,

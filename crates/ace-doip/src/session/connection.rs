@@ -45,6 +45,7 @@ impl Default for ConnectionConfig {
 /// The life-cycle phase of a TCP connection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ConnectionPhase {
     /// TCP connected, waiting for RoutingActivationRequest.
     Connected,

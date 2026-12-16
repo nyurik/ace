@@ -116,6 +116,7 @@ impl ace_core::codec::FrameWrite for ScalingByte<'_> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum ScalingByteHighNibble {
     #[frame(id = 0x0)]
     UnsignedNumeric,
@@ -149,6 +150,7 @@ pub enum ScalingByteHighNibble {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum ScalingByteLowNibble {
     #[frame(id_pat = "0x0..=0xF")]
     NumberOfBytes(u8),
@@ -156,6 +158,7 @@ pub enum ScalingByteLowNibble {
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ScalingByteExtension<'a> {
     BitMappedReportedWithoutMask(BitMappedReportedWithoutMask<'a>),
     Formula(Formula<'a>),
@@ -213,6 +216,7 @@ pub struct Formula<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum FormulaIdentifier {
     #[frame(id = 0x00)]
     LinearFormula,
@@ -244,6 +248,7 @@ pub enum FormulaIdentifier {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum UnitFormat {
     #[frame(id = 0x00)]
     NoUnit,
@@ -528,6 +533,7 @@ impl ace_core::codec::FrameWrite for StateAndConnectionType {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum StateAndConnectionTypeActivity {
     #[frame(id = 0x00)]
     NotActive,
@@ -547,6 +553,7 @@ pub enum StateAndConnectionTypeActivity {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum StateAndConnectionTypeSignal {
     #[frame(id = 0x00)]
     SignalAtLowLevel,
@@ -562,6 +569,7 @@ pub enum StateAndConnectionTypeSignal {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum StateAndConnectionTypeInputSignal {
     #[frame(id = 0x00)]
     InputSignal,
@@ -573,6 +581,7 @@ pub enum StateAndConnectionTypeInputSignal {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum StateAndConnectionTypeResistor {
     #[frame(id = 0x00)]
     NotAvailableInEcuConnector,

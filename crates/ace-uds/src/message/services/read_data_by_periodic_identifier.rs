@@ -27,6 +27,7 @@ pub struct ReadDataByPeriodicIdentifierResponseData<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum TransmissionMode {
     #[frame(id_pat = "0x00 | 0x05..=0xFF")]
     IsoSaeReserved(u8),

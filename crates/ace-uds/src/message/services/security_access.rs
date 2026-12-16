@@ -5,6 +5,7 @@ use crate::{UdsError, ValidationError};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum SecurityAccessRequest<'a> {
     RequestSeed(RequestSeed<'a>),
     SendKey(SendKey<'a>),
@@ -35,6 +36,7 @@ pub struct SendKey<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum SecurityAccessResponse<'a> {
     KeyResponse(u8),
     SeedResponse(SeedResponse<'a>),

@@ -16,6 +16,7 @@ pub struct DiagnosticMessageNack {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum DiagnosticNackCode {
     #[frame(id_pat = "0x00..=0x01 | 0x0A..=0xFF")]
     Reserved(u8),

@@ -58,6 +58,7 @@ pub enum AddressMode {
 /// enum were never constructed for exactly that reason.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum CodecError {
     /// Bytes did not match the expected wire format.
     InvalidFrame(heapless::String<64>),

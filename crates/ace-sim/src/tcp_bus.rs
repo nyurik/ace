@@ -88,6 +88,7 @@ impl TcpFaultConfig {
 
 /// The state of a TCP connection between two nodes on the bus.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TcpConnectionState {
     /// No connection exists - messages are rejected.
     Disconnected,

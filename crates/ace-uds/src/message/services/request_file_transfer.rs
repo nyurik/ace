@@ -6,6 +6,7 @@ use crate::UdsError;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum RequestFileTransferRequest<'a> {
     #[frame(id = 0x01)]
     AddFile(AddFileRequest<'a>),
@@ -176,6 +177,7 @@ impl<'a> FrameRead<'a> for ReadDirRequest<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum RequestFileTransferResponse<'a> {
     #[frame(id = 0x01)]
     AddFile(AddFileResponse<'a>),
@@ -328,6 +330,7 @@ impl<'a> FrameRead<'a> for ReadDirResponse<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ModeOfOperation {
     #[frame(id = 0x01)]
     AddFile,

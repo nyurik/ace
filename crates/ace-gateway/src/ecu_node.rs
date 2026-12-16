@@ -46,6 +46,7 @@ enum CanArrival {
 
 #[derive(Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum EcuNodeError<SE: NrcError> {
     IsoTp(ace_can::IsoTpError),
     CanOutboxFull,

@@ -22,6 +22,7 @@ pub struct VehicleAnnouncementMessage {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ActionCode {
     #[frame(id = 0x00)]
     NoFurtherActionRequired,
@@ -48,6 +49,7 @@ impl From<&ActionCode> for u8 {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum SyncStatus {
     #[frame(id = 0x00)]
     VinGidSynchronized,

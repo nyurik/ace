@@ -6,6 +6,7 @@ use crate::{UdsError, ValidationError};
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum CommunicationControlRequest {
     #[frame(id_pat = "0x00..=0x03", decode_inner)]
     WithoutEnhancedAddressInformation(WithoutEnhancedAddressInformation),
@@ -40,6 +41,7 @@ pub struct WithEnhancedAddressInformation {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u16)]
+#[non_exhaustive]
 pub enum NodeIdentificationNumber {
     #[frame(id = 0x0000)]
     IsoSaeReserved,
@@ -51,6 +53,7 @@ pub enum NodeIdentificationNumber {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ControlType {
     #[frame(id = 0x00)]
     EnableRxAndTx,
@@ -82,6 +85,7 @@ pub struct CommunicationType {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum CommunicationTypeValue {
     IsoSaeReserved,
     NormalCommunicationMessages,
@@ -91,6 +95,7 @@ pub enum CommunicationTypeValue {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum Subnet {
     DisableEnableSpecifiedCommuncationType,
     DisableEnableSubnetNumber,
@@ -99,6 +104,7 @@ pub enum Subnet {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum CommunicationTypeReserved {
     IsoSaeReserved,
 }

@@ -20,6 +20,7 @@ pub struct TesterPresentResponse {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ZeroSubFunction {
     #[frame(id = 0x00)]
     ZeroSubFunction,

@@ -17,6 +17,7 @@ pub struct DiagnosticMessage<'a> {
 #[frame(error = DoipError)]
 #[repr(u16)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum LogicalAddress {
     #[frame(id = 0x0000)]
     IsoSaeReserved,

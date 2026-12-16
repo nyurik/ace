@@ -25,6 +25,7 @@ pub struct RoutineControlResponse<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum RoutineControlType {
     #[frame(id = 0x01)]
     StartRoutine,

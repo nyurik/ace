@@ -29,6 +29,7 @@ pub struct DataIdentifierResponse<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 #[repr(u16)]
+#[non_exhaustive]
 pub enum DataIdentifier {
     #[frame(id_pat = "0x0000..=0x00FF | 0xFF02..=0xFFFF")]
     IsoSaeReserved(u16),

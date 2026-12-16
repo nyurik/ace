@@ -19,6 +19,7 @@ use crate::io::NodeAddress;
 
 /// One observable operation in a recorded bus run.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TraceStep<const MAX_DATA: usize, const MAX_QUEUED: usize> {
     /// A send attempt, including whether faults or capacity accepted it.
     Send {
@@ -89,6 +90,7 @@ impl<const MAX_DATA: usize, const MAX_QUEUED: usize, const MAX_STEPS: usize> Def
 
 /// Errors raised while recording a trace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TraceError {
     /// The trace reached its configured `MAX_STEPS` bound.
     Full,
@@ -210,6 +212,7 @@ impl<const MAX_DATA: usize, const MAX_QUEUED: usize, const MAX_STEPS: usize>
 
 /// Errors raised when a replayed operation differs from the recorded run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ReplayError {
     /// The caller attempted an operation after the trace was consumed.
     Exhausted,

@@ -26,6 +26,7 @@ pub struct DoipHeader {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ProtocolVersion {
     #[frame(id =  RESERVED_VER)]
     ReservedVer,
@@ -45,6 +46,7 @@ pub enum ProtocolVersion {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum PayloadType {
     #[frame(id =  DOIP_GENERIC_NACK)]
     GenericNack,

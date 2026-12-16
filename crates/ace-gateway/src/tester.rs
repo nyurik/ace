@@ -175,6 +175,7 @@ impl DoipConnectionConfig {
 
 #[derive(Debug, Clone, PartialEq, Eq, Copy)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum DoipConnectionPhase {
     Disconnected,
     ActivationPending,
@@ -1314,6 +1315,7 @@ pub enum DoipTesterEvent<const MAX_DATA: usize> {
 
 #[derive(Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum DoipTesterError {
     NotReady,
     Codec,

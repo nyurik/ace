@@ -1,5 +1,6 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum Error {
     BufferTooShort { expected: usize, actual: usize },
     InvalidProtocolVersion,

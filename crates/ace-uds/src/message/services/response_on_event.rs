@@ -14,6 +14,7 @@ pub struct ResponseOnEventRequest<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum StorageState {
     #[frame(id = 0x00)]
     DoNotStoreEvent,
@@ -25,6 +26,7 @@ pub enum StorageState {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum EventType<'a> {
     #[frame(id = 0x00)]
     StopResponseOnEvent(StopResponseOnEvent),
@@ -205,6 +207,7 @@ impl ace_core::codec::FrameWrite for ResponseOnEventRequest<'_> {
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ResponseOnEventResponse<'a> {
     ReportActivatedEventsResponse(ReportActivatedEventsResponse<'a>),
     AllButReportActivatedEvents(AllButReportActivatedEvents<'a>),
@@ -249,6 +252,7 @@ impl FrameWrite for ResponseOnEventResponse<'_> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum EventTypeValue {
     #[frame(id = 0x00)]
     StopResponseOnEvent,
@@ -302,6 +306,7 @@ pub struct Event<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum EventWindowTime {
     #[frame(id_pat = "0x00..=0x01 | 0x09..=0xFF")]
     IsoSaeReserved(u8),

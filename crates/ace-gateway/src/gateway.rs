@@ -63,6 +63,7 @@ use crate::router::{PendingRoute, PendingRouteTable};
 
 #[derive(Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum GatewayError {
     /// DoIP header validation failed.
     InvalidDoipHeader,

@@ -58,6 +58,7 @@ impl<'a> FrameRead<'a> for SecuredDataTransmissionRequest<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum SecuredDataTransmissionResponse<'a> {
     PositiveInternalMessageResponse(PositiveInternalMessageResponse<'a>),
     NegativeInternalMessageResponse(NegativeInternalMessageResponse<'a>),

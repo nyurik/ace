@@ -25,6 +25,7 @@ use crate::error::DoipError;
 use crate::header::PayloadType;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum Payload<'a> {
     GenericNack(GenericNack),
     VehicleIdentificationRequest(VehicleIdentificationRequest),

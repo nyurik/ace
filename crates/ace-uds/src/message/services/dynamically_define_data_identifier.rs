@@ -7,6 +7,7 @@ use crate::message::DataIdentifier;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DynamicallyDefineDataIdentifierRequest<'a> {
     #[frame(id_pat = "0x00 | 0x04..=0x7F")]
     IsoSaeReserved(u8),
@@ -53,6 +54,7 @@ pub struct MemoryData<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DefinitionType {
     #[frame(id = 0x01)]
     DefineByIdentifier,

@@ -4,6 +4,7 @@ use crate::{CanAddress, DoipAddress};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum AnyAddress {
     Can(CanAddress),
     Doip(DoipAddress),

@@ -5,6 +5,7 @@ use crate::UdsError;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum AuthenticationRequest<'a> {
     #[frame(id = 0x00)]
     DeAuthenticateRequest(DeAuthenticateRequest),

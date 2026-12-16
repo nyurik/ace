@@ -26,6 +26,7 @@ use crate::security_provider::SecurityProvider;
 
 #[derive(Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ServerError<E: NrcError> {
     Handler(E),
 

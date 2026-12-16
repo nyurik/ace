@@ -35,6 +35,7 @@ use ace_core::storage::CapacityError;
 
 #[derive(Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum IsoTpNodeError {
     Reassembler(IsoTpError),
     Segmenter(IsoTpError),

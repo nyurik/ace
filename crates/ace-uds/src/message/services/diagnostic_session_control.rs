@@ -13,6 +13,7 @@ pub struct DiagnosticSessionControlRequest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DiagnosticSessionType {
     #[frame(id_pat = "0x00 | 0x05..=0x3F | 0x7F")]
     ISOSAEReserved(u8),

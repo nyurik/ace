@@ -7,6 +7,7 @@ use crate::UdsError;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[frame(error = "UdsError")]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum ServiceIdentifier {
     #[frame(
         id_pat = "0x00 | 0x3F | 0x40 | 0x80..=0x83 | 0x89..=0xB9 | 0xBF..=0xC2 | 0xC9..=0xF9 | 0xFF"
@@ -46,6 +47,7 @@ pub enum ServiceIdentifier {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[frame(error = "UdsError")]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum UdsServiceResponse {
     #[frame(id = 0x50)]
     DiagnosticSessionControl = 0x50,
@@ -106,6 +108,7 @@ pub enum UdsServiceResponse {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[frame(error = "UdsError")]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum UdsServiceRequest {
     #[frame(id = 0x10)]
     DiagnosticSessionControl = 0x10,

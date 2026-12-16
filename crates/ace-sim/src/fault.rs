@@ -17,6 +17,7 @@ pub const MAX_SCRIPTED_FAULTS: usize = 16;
 /// concepts. A consumer that knows a protocol may use `ReplaceByte` to create a malformed
 /// protocol frame, but the simulation layer does not interpret the byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ScriptedFault {
     /// Suppress the next send attempt completely.
     DropNext,
@@ -76,6 +77,7 @@ impl Default for FaultPlan {
 
 /// Errors from exceeding the bounded scripted-fault plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FaultPlanError {
     Full,
 }

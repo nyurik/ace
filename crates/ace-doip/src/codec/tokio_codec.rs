@@ -7,6 +7,7 @@ use crate::codec::{DecodeOutcome, FrameLimits, decode_frame};
 use crate::error::DoipValidationError;
 
 #[derive(Debug, derive_more::Display, derive_more::From)]
+#[non_exhaustive]
 pub enum DoipCodecError {
     #[display("I/O error: {_0}")]
     #[from]

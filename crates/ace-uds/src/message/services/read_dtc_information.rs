@@ -7,6 +7,7 @@ use crate::message::FunctionalGroup;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ReadDtcInformationRequest {
     #[frame(id_pat = "0x00 | 0x1B..=0x41 | 0x43..=0x54 | 0x57..=0x7F")]
     IsoSaeReserved(u8),
@@ -304,6 +305,7 @@ pub struct ReportDtcInformationByDtcReadinessGroupIdentifierRequest {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ReportType {
     #[frame(id_pat = "0x00 | 0x1B..=0x41 | 0x43..=0x54 | 0x57..=0x7F")]
     IsoSaeReserved(u8),
@@ -370,6 +372,7 @@ pub enum ReportType {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum ReadDtcInformationResponse<'a> {
     #[frame(id = 0x01)]
     ReportNumberOfDtcByStatusMaskResponse(ReportNumberOfDtcByStatusMaskResponse),
@@ -798,6 +801,7 @@ impl ace_core::codec::FrameWrite for DtcStatusMask {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DtcSnapshotRecordNumber {
     #[frame(id_pat = "0x00 | 0xF0")]
     ReservedForLegislation(u8),
@@ -810,6 +814,7 @@ pub enum DtcSnapshotRecordNumber {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum UserDefDtcSnapshotRecordNumber {
     #[frame(id_pat = "0x00..=0xFE")]
     VehicleManufacturerSpecific(u8),
@@ -820,6 +825,7 @@ pub enum UserDefDtcSnapshotRecordNumber {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DtcStoredDataRecordNumber {
     #[frame(id = 0x00)]
     ReservedForLegislation,
@@ -832,6 +838,7 @@ pub enum DtcStoredDataRecordNumber {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DtcExtendedDataRecordNumber {
     #[frame(id_pat = "0x00 | 0xF0..=0xFD")]
     IsoSaeReserved(u8),
@@ -850,6 +857,7 @@ pub enum DtcExtendedDataRecordNumber {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum UserDefDtcExtendedDataRecordNumber {
     #[frame(id_pat = "0x00")]
     IsoSaeReserved(u8),
@@ -995,6 +1003,7 @@ impl ace_core::codec::FrameWrite for DtcStatus {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum DtcFormatIdentifier {
     #[frame(id = 0x00)]
     SaeJ2012DaDtcFormat00,
@@ -1039,6 +1048,7 @@ pub struct DataRecord<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum WwhObdFormatIdentifier {
     #[frame(id = 0x02)]
     SaeJ2012DaDtcFormat04,

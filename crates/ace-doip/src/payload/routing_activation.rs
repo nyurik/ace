@@ -21,6 +21,7 @@ pub struct RoutingActivationRequest {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ActivationType {
     #[frame(id = 0x00)]
     Default,
@@ -49,6 +50,7 @@ pub struct RoutingActivationResponse {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ActivationCode {
     #[frame(id = 0x00)]
     DeniedUnknownSourceAddress,

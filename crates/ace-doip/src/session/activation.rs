@@ -30,6 +30,7 @@ use crate::payload::{
 /// Maps directly onto ActivationCode denial values
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ActivationDenialReason {
     /// Source address not registered with this gateway.
     UnknownSourceAddress,
@@ -150,6 +151,7 @@ impl ActivationAuthProvider for AlwaysDeny {
 /// before `DiagnosticMessage` frames are forwarded to ECU nodes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum ActivationLineState {
     /// No routing activation has been attempted on this connection.
     Idle,

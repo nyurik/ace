@@ -90,6 +90,7 @@ impl CanFaultConfig {
 
 // The operational state of the simulated CAN bus.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CanBusState {
     /// Bus is operational - frames are delivered normally.
     Active,

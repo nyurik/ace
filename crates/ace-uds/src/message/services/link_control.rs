@@ -5,6 +5,7 @@ use crate::UdsError;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum LinkControlRequest {
     #[frame(id = 0x01)]
     VerifyModeTransitionWithFixedParameterRequest(VerifyModeTransitionWithFixedParameterRequest),
@@ -40,6 +41,7 @@ pub struct TransitionModeRequest {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum LinkControlType {
     #[frame(id_pat = "0x00 | 0x04..=0x3F")]
     IsoSaereserved(u8),
@@ -65,6 +67,7 @@ pub struct LinkControlResponse {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
+#[non_exhaustive]
 pub enum LinkControlModeIdentifier {
     #[frame(id_pat = "0x00 | 0x06..=0x0F | 0x14..=0x1F | 0x21..=0xFF")]
     IsoSaeReserved(u8),

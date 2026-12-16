@@ -71,6 +71,7 @@ pub trait NrcError: Into<u8> + core::fmt::Debug {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[repr(u8)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[non_exhaustive]
 pub enum BuiltinNrc {
     ServiceNotSupported = 0x11,
     SubFunctionNotSupported = 0x12,
