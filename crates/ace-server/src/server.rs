@@ -5,8 +5,8 @@ use ace_core::io::{InboundFrame, NodeAddress};
 use ace_core::storage::CapacityError;
 use ace_core::{AddressMode, FrameRead, Vec};
 use ace_proto::uds::UdsFrame;
+use ace_uds::automotive_diag::uds::UdsCommand;
 use ace_uds::ext::UdsFrameExt;
-use ace_uds::message::service::UdsServiceRequest;
 use ace_uds::message::{
     ReadDtcInformationRequest, ReadMemoryByAddressRequest, RequestDownloadRequest,
     RequestUploadRequest, ResponseOnEventRequest, SecuredDataTransmissionRequest,
@@ -644,107 +644,107 @@ where
         let suppressed = frame.is_suppressed();
 
         match sid {
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::TesterPresent) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::TesterPresent) => {
                 self.on_tester_present(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::DiagnosticSessionControl) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::DiagnosticSessionControl) => {
                 self.on_session_control(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::EcuReset) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ECUReset) => {
                 self.on_ecu_reset(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::SecurityAccess) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::SecurityAccess) => {
                 self.on_security_access(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDataByIdentifier) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDataByIdentifier) => {
                 self.on_read_did(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::WriteDataByIdentifier) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::WriteDataByIdentifier) => {
                 self.on_write_did(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(
-                UdsServiceRequest::ReadDataByPeriodicIdentifier,
-            ) => self.on_periodic_did(src, &frame, suppressed, now),
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDataByPeriodicIdentifier) => {
+                self.on_periodic_did(src, &frame, suppressed, now)
+            }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RoutineControl) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::RoutineControl) => {
                 self.on_routine_control(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::CommunicationControl) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::CommunicationControl) => {
                 self.on_communication_control(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(
-                UdsServiceRequest::InputOutputControlByIdentifier,
-            ) => self.on_io_control(src, &frame, suppressed, now),
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::InputOutputControlByIdentifier) => {
+                self.on_io_control(src, &frame, suppressed, now)
+            }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestDownload) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestDownload) => {
                 self.on_request_download(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::TransferData) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::TransferData) => {
                 self.on_transfer_data(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestTransferExit) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestTransferExit) => {
                 self.on_transfer_exit(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestFileTransfer) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestFileTransfer) => {
                 self.on_file_transfer(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ClearDiagnosticInformation) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ClearDiagnosticInformation) => {
                 self.on_clear_dtc(src, &frame, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDTCInformation) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDTCInformation) => {
                 self.on_read_dtc_information(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ControlDtcSetting) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ControlDTCSetting) => {
                 self.on_control_dtc_setting(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadMemoryByAddress) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadMemoryByAddress) => {
                 self.on_read_memory_by_address(src, &frame, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(
-                UdsServiceRequest::ReadScalingDataByIdentifier,
-            ) => self.on_read_scaling_data(src, &frame, now),
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadScalingDataByIdentifier) => {
+                self.on_read_scaling_data(src, &frame, now)
+            }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::Authentication) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::Authentication) => {
                 self.on_authentication(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(
-                UdsServiceRequest::DynamicallyDefineDataIdentifier,
-            ) => self.on_dynamically_define_data_identifier(src, &frame, suppressed, now),
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::DynamicallyDefineDataIdentifier) => {
+                self.on_dynamically_define_data_identifier(src, &frame, suppressed, now)
+            }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestUpload) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestUpload) => {
                 self.on_request_upload(src, &frame, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::WriteMemoryByAddress) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::WriteMemoryByAddress) => {
                 self.on_write_memory_by_address(src, &frame, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::SecuredDataTransmission) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::SecuredDataTransmission) => {
                 self.on_secured_data_transmission(src, &frame, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ResponseOnEvent) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::ResponseOnEvent) => {
                 self.on_response_on_event(src, &frame, suppressed, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::LinkControl) => {
+            ServiceIdentifier::UdsServiceRequest(UdsCommand::LinkControl) => {
                 self.on_link_control(src, &frame, suppressed, now)
             }
 

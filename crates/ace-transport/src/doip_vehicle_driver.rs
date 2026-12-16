@@ -26,7 +26,7 @@ use std::net::{SocketAddr, TcpStream, UdpSocket};
 use std::sync::mpsc::{self, Receiver, Sender, channel};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use aced::doip::header::ProtocolVersion;
+use aced::doip::automotive_diag::doip::ProtocolVersion;
 use aced::gateway::tester::{
     ConnectionId, DoipConnectionConfig, DoipConnectionPhase, DoipNodeProfile, DoipTester,
     DoipTesterError, DoipTesterEvent, TargetId,
@@ -510,7 +510,7 @@ pub fn discover_gateways(
     let socket = UdpSocket::bind("0.0.0.0:0")?;
     socket.set_read_timeout(Some(config.timeout))?;
 
-    let version = protocol as u8;
+    let version = u8::from(protocol);
     let inverse = !version;
     let frame = [version, inverse, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00];
 

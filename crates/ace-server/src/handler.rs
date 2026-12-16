@@ -46,7 +46,7 @@ pub trait ServerHandler {
 
     /// Accepts or refuses an ECU Reset.
     ///
-    /// Called for `EcuReset` (0x11). Reset Types: 0x01 Hard Reset, 0x02 KeyOffOnReset, 0x03
+    /// Called for `EcuReset` (0x11). Reset Types: 0x01 Hard Reset, 0x02 KeyOffReset, 0x03
     /// SoftReset. A refused reset is sent as the NRC the hook returns.
     ///
     /// The hook must not reset the device. The server is sans-IO: when this hook runs nothing has

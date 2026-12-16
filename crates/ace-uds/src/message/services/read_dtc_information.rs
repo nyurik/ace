@@ -1,5 +1,6 @@
 use ace_core::{CodecError, FrameIter};
 use ace_macros::FrameCodec;
+use automotive_diag::uds::DtcFormatIdentifierByte;
 
 use crate::UdsError;
 use crate::message::FunctionalGroup;
@@ -304,72 +305,6 @@ pub struct ReportDtcInformationByDtcReadinessGroupIdentifierRequest {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
-pub enum ReportType {
-    #[frame(id_pat = "0x00 | 0x1B..=0x41 | 0x43..=0x54 | 0x57..=0x7F")]
-    IsoSaeReserved(u8),
-    #[frame(id = 0x01)]
-    ReportNumberOfDtcByStatusMask,
-    #[frame(id = 0x02)]
-    ReportDtcByStatusMask,
-    #[frame(id = 0x03)]
-    ReportDtcSnapshotIdentification,
-    #[frame(id = 0x04)]
-    ReportDtcSnapshotRecordByDtcNumber,
-    #[frame(id = 0x05)]
-    ReportDtcStoredDataByRecordNumber,
-    #[frame(id = 0x06)]
-    ReportDtcExtDataRecordByDtcNumber,
-    #[frame(id = 0x07)]
-    ReportNumberOfDtcBySeverityMaskRecord,
-    #[frame(id = 0x08)]
-    ReportDtcBySeverityMaskRecord,
-    #[frame(id = 0x09)]
-    ReportSeverityInformationOfDtc,
-    #[frame(id = 0x0A)]
-    ReportSupportedDtc,
-    #[frame(id = 0x0B)]
-    ReportFirstTestFailedDtc,
-    #[frame(id = 0x0C)]
-    ReportFirstConfirmedDtc,
-    #[frame(id = 0x0D)]
-    ReportMostRecentTestFailedDtc,
-    #[frame(id = 0x0E)]
-    ReportMostRecentConfirmedDtc,
-    #[frame(id = 0x0F)]
-    ReportMirrorMemoryDtcByStatusMask,
-    #[frame(id = 0x10)]
-    ReportMirrorMemoryDtcExtDataRecordByDtcNumber,
-    #[frame(id = 0x11)]
-    ReportNumberOfMirrorMemoryDtcByStatusMask,
-    #[frame(id = 0x12)]
-    ReportNumberOfEmissionsObdDtcByStatusMask,
-    #[frame(id = 0x13)]
-    ReportEmissionsObdDtcByStatusMask,
-    #[frame(id = 0x14)]
-    ReportDtcFaultDetectionCounter,
-    #[frame(id = 0x15)]
-    ReportDtcWithPermanentStatus,
-    #[frame(id = 0x16)]
-    ReportDtcExtDataRecordByRecordNumber,
-    #[frame(id = 0x17)]
-    ReportUserDefMemoryDtcByStatusMask,
-    #[frame(id = 0x18)]
-    ReportUserDefMemoryDtcSnapshotRecordByDtcNumber,
-    #[frame(id = 0x19)]
-    ReportUserDefMemoryDtcExtDataRecordByDtcNumber,
-    #[frame(id = 0x1A)]
-    ReportSupportedDtcExtDataRecordRequest,
-    #[frame(id = 0x42)]
-    ReportWwhObdDtcByMaskRecord,
-    #[frame(id = 0x55)]
-    ReportWwhObdDtcWithPermanentStatus,
-    #[frame(id = 0x56)]
-    ReportDtcInformationByDtcReadinessGroupIdentifier,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
 pub enum ReadDtcInformationResponse<'a> {
     #[frame(id = 0x01)]
     ReportNumberOfDtcByStatusMaskResponse(ReportNumberOfDtcByStatusMaskResponse),
@@ -450,7 +385,7 @@ pub enum ReadDtcInformationResponse<'a> {
 #[frame(error = UdsError)]
 pub struct ReportNumberOfDtcByStatusMaskResponse {
     pub dtc_status_availability_mask: DtcStatus,
-    pub dtc_format_identifier: DtcFormatIdentifier,
+    pub dtc_format_identifier: DtcFormatIdentifierByte,
     pub dtc_count: [u8; 2],
 }
 
@@ -478,7 +413,7 @@ pub struct ReportMirrorMemoryDtcExtDataRecordByDtcNumberResponse<'a> {
 #[frame(error = UdsError)]
 pub struct ReportNumberOfMirrorMemoryDtcByStatusMaskResponse {
     pub dtc_status_availability_mask: DtcStatus,
-    pub dtc_format_identifier: DtcFormatIdentifier,
+    pub dtc_format_identifier: DtcFormatIdentifierByte,
     pub dtc_count: [u8; 2],
 }
 
@@ -488,7 +423,7 @@ pub struct ReportNumberOfMirrorMemoryDtcByStatusMaskResponse {
 #[frame(error = UdsError)]
 pub struct ReportNumberOfEmissionsObdDtcByStatusMaskResponse {
     pub dtc_status_availability_mask: DtcStatus,
-    pub dtc_format_identifier: DtcFormatIdentifier,
+    pub dtc_format_identifier: DtcFormatIdentifierByte,
     pub dtc_count: [u8; 2],
 }
 
@@ -506,7 +441,7 @@ pub struct ReportEmissionsObdDtcByStatusMaskResponse<'a> {
 #[frame(error = UdsError)]
 pub struct ReportNumberOfDtcBySeverityMaskRecordResponse {
     pub dtc_status_availability_mask: DtcStatus,
-    pub dtc_format_identifier: DtcFormatIdentifier,
+    pub dtc_format_identifier: DtcFormatIdentifierByte,
     pub dtc_count: [u8; 2],
 }
 
@@ -990,24 +925,6 @@ impl ace_core::codec::FrameWrite for DtcStatus {
 
         buf.write_bytes(&[byte]).map_err(UdsError::from)
     }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum DtcFormatIdentifier {
-    #[frame(id = 0x00)]
-    SaeJ2012DaDtcFormat00,
-    #[frame(id = 0x01)]
-    Iso142291DtcFormat,
-    #[frame(id = 0x02)]
-    SaeJ193973DtcFormat,
-    #[frame(id = 0x03)]
-    Iso119924DtcFormat,
-    #[frame(id = 0x04)]
-    SaeJ2012DaDtcFormat04,
-    #[frame(id_pat = "0x05..=0xFF")]
-    IsoSaeReserved(u8),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]

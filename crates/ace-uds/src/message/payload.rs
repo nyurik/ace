@@ -1,4 +1,5 @@
-use crate::message::service::{UdsServiceRequest, UdsServiceResponse};
+use automotive_diag::uds::UdsCommand;
+
 use crate::message::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -70,216 +71,216 @@ impl<'a> UdsPayload<'a> {
             )),
 
             Some(sid) => match sid {
-                ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::DiagnosticSessionControl,
-                ) => Ok(UdsPayload::DiagnosticSessionControlRequest(
-                    DiagnosticSessionControlRequest::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::DiagnosticSessionControl,
-                ) => Ok(UdsPayload::DiagnosticSessionControlResponse(
-                    DiagnosticSessionControlResponse::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::EcuReset) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::DiagnosticSessionControl) => {
+                    Ok(UdsPayload::DiagnosticSessionControlRequest(
+                        DiagnosticSessionControlRequest::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::DiagnosticSessionControl) => {
+                    Ok(UdsPayload::DiagnosticSessionControlResponse(
+                        DiagnosticSessionControlResponse::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ECUReset) => {
                     Ok(UdsPayload::EcuResetRequest(EcuResetRequest::decode(buf)?))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::EcuReset) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ECUReset) => {
                     Ok(UdsPayload::EcuResetResponse(EcuResetResponse::decode(buf)?))
                 }
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::SecurityAccess) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::SecurityAccess) => Ok(
                     UdsPayload::SecurityAccessRequest(SecurityAccessRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::SecurityAccess) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::SecurityAccess) => Ok(
                     UdsPayload::SecurityAccessResponse(SecurityAccessResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::CommunicationControl) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::CommunicationControl) => {
                     Ok(UdsPayload::CommunicationControlRequest(
                         CommunicationControlRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::CommunicationControl) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::CommunicationControl) => {
                     Ok(UdsPayload::CommunicationControlResponse(
                         CommunicationControlResponse::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::Authentication) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::Authentication) => Ok(
                     UdsPayload::AuthenticationRequest(AuthenticationRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::Authentication) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::Authentication) => Ok(
                     UdsPayload::AuthenticationResponse(AuthenticationResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::TesterPresent) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::TesterPresent) => Ok(
                     UdsPayload::TesterPresentRequest(TesterPresentRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::TesterPresent) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::TesterPresent) => Ok(
                     UdsPayload::TesterPresentResponse(TesterPresentResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ControlDtcSetting) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ControlDTCSetting) => Ok(
                     UdsPayload::ControlDTCSettingRequest(ControlDTCSettingRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ControlDtcSetting) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ControlDTCSetting) => Ok(
                     UdsPayload::ControlDTCSettingResponse(ControlDTCSettingResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ResponseOnEvent) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ResponseOnEvent) => Ok(
                     UdsPayload::ResponseOnEventRequest(ResponseOnEventRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ResponseOnEvent) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ResponseOnEvent) => Ok(
                     UdsPayload::ResponseOnEventResponse(ResponseOnEventResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::LinkControl) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::LinkControl) => Ok(
                     UdsPayload::LinkControlRequest(LinkControlRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::LinkControl) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::LinkControl) => Ok(
                     UdsPayload::LinkControlResponse(LinkControlResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::SecuredDataTransmission,
-                ) => Ok(UdsPayload::SecuredDataTransmissionRequest(
-                    SecuredDataTransmissionRequest::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::SecuredDataTransmission,
-                ) => Ok(UdsPayload::SecuredDataTransmissionResponse(
-                    SecuredDataTransmissionResponse::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RoutineControl) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::SecuredDataTransmission) => {
+                    Ok(UdsPayload::SecuredDataTransmissionRequest(
+                        SecuredDataTransmissionRequest::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::SecuredDataTransmission) => {
+                    Ok(UdsPayload::SecuredDataTransmissionResponse(
+                        SecuredDataTransmissionResponse::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::RoutineControl) => Ok(
                     UdsPayload::RoutineControlRequest(RoutineControlRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::RoutineControl) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::RoutineControl) => Ok(
                     UdsPayload::RoutineControlResponse(RoutineControlResponse::decode(buf)?),
                 ),
                 ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::InputOutputControlByIdentifier,
+                    UdsCommand::InputOutputControlByIdentifier,
                 ) => Ok(UdsPayload::InputOutputControlByIdentifierRequest(
                     InputOutputControlByIdentifierRequest::decode(buf)?,
                 )),
                 ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::InputOutputControlByIdentifier,
+                    UdsCommand::InputOutputControlByIdentifier,
                 ) => Ok(UdsPayload::InputOutputControlByIdentifierResponse(
                     InputOutputControlByIdentifierResponse::decode(buf)?,
                 )),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDataByIdentifier) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDataByIdentifier) => {
                     Ok(UdsPayload::ReadDataByIdentifierRequest(
                         ReadDataByIdentifierRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ReadDataByIdentifier) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ReadDataByIdentifier) => {
                     Ok(UdsPayload::ReadDataByIdentifierResponse(
                         ReadDataByIdentifierResponse::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadMemoryByAddress) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadMemoryByAddress) => {
                     Ok(UdsPayload::ReadMemoryByAddressRequest(
                         ReadMemoryByAddressRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ReadMemoryByAddress) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ReadMemoryByAddress) => {
                     Ok(UdsPayload::ReadMemoryByAddressResponse(
                         ReadMemoryByAddressResponse::decode(buf)?,
                     ))
                 }
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadScalingDataByIdentifier) => {
+                    Ok(UdsPayload::ReadScalingDataByIdentifierRequest(
+                        ReadScalingDataByIdentifierRequest::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ReadScalingDataByIdentifier) => {
+                    Ok(UdsPayload::ReadScalingDataByIdentifierResponse(
+                        ReadScalingDataByIdentifierResponse::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDataByPeriodicIdentifier) => {
+                    Ok(UdsPayload::ReadDataByPeriodicIdentifierRequest(
+                        ReadDataByPeriodicIdentifierRequest::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ReadDataByPeriodicIdentifier) => {
+                    Ok(UdsPayload::ReadDataByPeriodicIdentifierResponse(
+                        ReadDataByPeriodicIdentifierResponse::decode(buf)?,
+                    ))
+                }
                 ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::ReadScalingDataByIdentifier,
-                ) => Ok(UdsPayload::ReadScalingDataByIdentifierRequest(
-                    ReadScalingDataByIdentifierRequest::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::ReadScalingDataByIdentifier,
-                ) => Ok(UdsPayload::ReadScalingDataByIdentifierResponse(
-                    ReadScalingDataByIdentifierResponse::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::ReadDataByPeriodicIdentifier,
-                ) => Ok(UdsPayload::ReadDataByPeriodicIdentifierRequest(
-                    ReadDataByPeriodicIdentifierRequest::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::ReadDataByPeriodicIdentifier,
-                ) => Ok(UdsPayload::ReadDataByPeriodicIdentifierResponse(
-                    ReadDataByPeriodicIdentifierResponse::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::DynamicallyDefineDataIdentifier,
+                    UdsCommand::DynamicallyDefineDataIdentifier,
                 ) => Ok(UdsPayload::DynamicallyDefineDataIdentifierRequest(
                     DynamicallyDefineDataIdentifierRequest::decode(buf)?,
                 )),
                 ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::DynamicallyDefineDataIdentifier,
+                    UdsCommand::DynamicallyDefineDataIdentifier,
                 ) => Ok(UdsPayload::DynamicallyDefineDataIdentifierResponse(
                     DynamicallyDefineDataIdentifierResponse::decode(buf)?,
                 )),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::WriteDataByIdentifier) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::WriteDataByIdentifier) => {
                     Ok(UdsPayload::WriteDataByIdentifierRequest(
                         WriteDataByIdentifierRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::WriteDataByIdentifier,
-                ) => Ok(UdsPayload::WriteDataByIdentifierResponse(
-                    WriteDataByIdentifierResponse::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::WriteMemoryByAddress) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::WriteDataByIdentifier) => {
+                    Ok(UdsPayload::WriteDataByIdentifierResponse(
+                        WriteDataByIdentifierResponse::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::WriteMemoryByAddress) => {
                     Ok(UdsPayload::WriteMemoryByAddressRequest(
                         WriteMemoryByAddressRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::WriteMemoryByAddress) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::WriteMemoryByAddress) => {
                     Ok(UdsPayload::WriteMemoryByAddressResponse(
                         WriteMemoryByAddressResponse::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceRequest(
-                    UdsServiceRequest::ClearDiagnosticInformation,
-                ) => Ok(UdsPayload::ClearDiagnosticInformationRequest(
-                    ClearDiagnosticInformationRequest::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceResponse(
-                    UdsServiceResponse::ClearDiagnosticInformation,
-                ) => Ok(UdsPayload::ClearDiagnosticInformationResponse(
-                    ClearDiagnosticInformationResponse::decode(buf)?,
-                )),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDTCInformation) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ClearDiagnosticInformation) => {
+                    Ok(UdsPayload::ClearDiagnosticInformationRequest(
+                        ClearDiagnosticInformationRequest::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ClearDiagnosticInformation) => {
+                    Ok(UdsPayload::ClearDiagnosticInformationResponse(
+                        ClearDiagnosticInformationResponse::decode(buf)?,
+                    ))
+                }
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDTCInformation) => Ok(
                     UdsPayload::ReadDTCInformationRequest(ReadDtcInformationRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ReadDtcInformation) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::ReadDTCInformation) => {
                     Ok(UdsPayload::ReadDTCInformationResponse(
                         ReadDtcInformationResponse::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestDownload) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestDownload) => Ok(
                     UdsPayload::RequestDownloadRequest(RequestDownloadRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::RequestDownload) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::RequestDownload) => Ok(
                     UdsPayload::RequestDownloadResponse(RequestDownloadResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestUpload) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestUpload) => Ok(
                     UdsPayload::RequestUploadRequest(RequestUploadRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::RequestUpload) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::RequestUpload) => Ok(
                     UdsPayload::RequestUploadResponse(RequestUploadResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::TransferData) => Ok(
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::TransferData) => Ok(
                     UdsPayload::TransferDataRequest(TransferDataRequest::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::TransferData) => Ok(
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::TransferData) => Ok(
                     UdsPayload::TransferDataResponse(TransferDataResponse::decode(buf)?),
                 ),
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestTransferExit) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestTransferExit) => {
                     Ok(UdsPayload::RequestTransferExitRequest(
                         RequestTransferExitRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::RequestTransferExit) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::RequestTransferExit) => {
                     Ok(UdsPayload::RequestTransferExitResponse(
                         RequestTransferExitResponse::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::RequestFileTransfer) => {
+                ServiceIdentifier::UdsServiceRequest(UdsCommand::RequestFileTransfer) => {
                     Ok(UdsPayload::RequestFileTransferRequest(
                         RequestFileTransferRequest::decode(buf)?,
                     ))
                 }
-                ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::RequestFileTransfer) => {
+                ServiceIdentifier::UdsServiceResponse(UdsCommand::RequestFileTransfer) => {
                     Ok(UdsPayload::RequestFileTransferResponse(
                         RequestFileTransferResponse::decode(buf)?,
                     ))

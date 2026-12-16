@@ -2,9 +2,8 @@
 
 use ace_core::CodecError;
 use ace_uds::UdsError;
+use automotive_diag::doip::ProtocolVersionByte;
 use heapless::format;
-
-use crate::header::ProtocolVersion;
 
 #[derive(Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -13,7 +12,7 @@ pub enum DoipValidationError {
     UnsupportedProtocolVersion(u8),
     /// Inverse protocol version byte did not match the bitwise complement of the version byte
     InvalidInverseProtocolVersion {
-        version: ProtocolVersion,
+        version: ProtocolVersionByte,
         inverse: u8,
     },
     /// Payload type is not defined in ISO 13400-2

@@ -1,81 +1,52 @@
-use ace_macros::FrameCodec;
-use ace_proto::doip::constants::{
-    DEFAULT_VALUE, DOIP_ALIVE_CHECK_REQUEST, DOIP_ALIVE_CHECK_RESPONSE, DOIP_DIAGNOSTIC_MESSAGE,
-    DOIP_DIAGNOSTIC_MESSAGE_ACK, DOIP_DIAGNOSTIC_MESSAGE_NACK, DOIP_ENTITY_STATUS_REQUEST,
-    DOIP_ENTITY_STATUS_RESPONSE, DOIP_GENERIC_NACK, DOIP_POWER_INFORMATION_REQUEST,
-    DOIP_POWER_INFORMATION_RESPONSE, DOIP_ROUTING_ACTIVATION_REQUEST,
-    DOIP_ROUTING_ACTIVATION_RESPONSE, DOIP_VEHICLE_ANNOUNCEMENT_MESSAGE,
-    DOIP_VEHICLE_IDENTIFICATION_REQ, DOIP_VEHICLE_IDENTIFICATION_REQ_EID,
-    DOIP_VEHICLE_IDENTIFICATION_REQ_VIN, ISO13400_2010, ISO13400_2012, ISO13400_2019,
-    ISO13400_2019_AMD1, RESERVED_VER,
-};
+use ace_core::{FrameRead, codec_err_str};
+use ace_macros::FrameWrite;
+use automotive_diag::ByteWrapper;
+use automotive_diag::doip::{PayloadType, ProtocolVersionByte};
 
 use crate::error::DoipError;
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameWrite)]
 #[frame(error = DoipError)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DoipHeader {
-    pub protocol_version: ProtocolVersion,
+    pub protocol_version: ProtocolVersionByte,
     pub inverse_protocol_version: u8,
     pub payload_type: PayloadType,
     pub payload_length: u32,
 }
 
-#[repr(u8)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[frame(error = DoipError)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-pub enum ProtocolVersion {
-    #[frame(id =  RESERVED_VER)]
-    ReservedVer,
-    #[frame(id =  ISO13400_2010)]
-    Iso13400_2010,
-    #[frame(id =  ISO13400_2012)]
-    Iso13400_2012,
-    #[frame(id =  ISO13400_2019)]
-    Iso13400_2019,
-    #[frame(id =  ISO13400_2019_AMD1)]
-    Iso13400_2019Amd1,
-    #[frame(id =  DEFAULT_VALUE)]
-    DefaultValue,
+/// Reserved protocol version byte (`automotive_diag` does not name it).
+const RESERVED_VERSION: u8 = 0x00;
+/// Default protocol version byte, valid in vehicle identification requests
+/// (`automotive_diag` does not name it).
+const DEFAULT_VERSION: u8 = 0xFF;
+
+/// Returns the version if it is one of the values this crate has always accepted: the four ISO
+/// 13400 versions plus the reserved (`0x00`) and default (`0xFF`) bytes.
+#[must_use]
+pub fn supported_protocol_version(byte: u8) -> Option<ProtocolVersionByte> {
+    match ProtocolVersionByte::from(byte) {
+        ByteWrapper::Extended(v) if v != RESERVED_VERSION && v != DEFAULT_VERSION => None,
+        version => Some(version),
+    }
 }
 
-#[repr(u16)]
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[frame(error = DoipError)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-pub enum PayloadType {
-    #[frame(id =  DOIP_GENERIC_NACK)]
-    GenericNack,
-    #[frame(id =  DOIP_VEHICLE_IDENTIFICATION_REQ)]
-    VehicleIdentificationRequest,
-    #[frame(id =  DOIP_VEHICLE_IDENTIFICATION_REQ_EID)]
-    VehicleIdentificationRequestEid,
-    #[frame(id =  DOIP_VEHICLE_IDENTIFICATION_REQ_VIN)]
-    VehicleIdentificationRequestVin,
-    #[frame(id =  DOIP_VEHICLE_ANNOUNCEMENT_MESSAGE)]
-    VehicleAnnouncementMessage,
-    #[frame(id =  DOIP_ROUTING_ACTIVATION_REQUEST)]
-    RoutingActivationRequest,
-    #[frame(id =  DOIP_ROUTING_ACTIVATION_RESPONSE)]
-    RoutingActivationResponse,
-    #[frame(id =  DOIP_ALIVE_CHECK_REQUEST)]
-    AliveCheckRequest,
-    #[frame(id =  DOIP_ALIVE_CHECK_RESPONSE)]
-    AliveCheckResponse,
-    #[frame(id =  DOIP_ENTITY_STATUS_REQUEST)]
-    EntityStatusRequest,
-    #[frame(id =  DOIP_ENTITY_STATUS_RESPONSE)]
-    EntityStatusResponse,
-    #[frame(id =  DOIP_POWER_INFORMATION_REQUEST)]
-    PowerInformationRequest,
-    #[frame(id =  DOIP_POWER_INFORMATION_RESPONSE)]
-    PowerInformationResponse,
-    #[frame(id =  DOIP_DIAGNOSTIC_MESSAGE)]
-    DiagnosticMessage,
-    #[frame(id =  DOIP_DIAGNOSTIC_MESSAGE_ACK)]
-    DiagnosticMessageAck,
-    #[frame(id =  DOIP_DIAGNOSTIC_MESSAGE_NACK)]
-    DiagnosticMessageNack,
+impl<'a> FrameRead<'a> for DoipHeader {
+    type Error = DoipError;
+
+    fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+        let version_byte = u8::decode(buf)?;
+        let protocol_version = supported_protocol_version(version_byte).ok_or_else(|| {
+            ace_core::CodecError::InvalidFrame(codec_err_str("unknown discriminant"))
+        })?;
+        let inverse_protocol_version = u8::decode(buf)?;
+        let payload_type = PayloadType::decode(buf)?;
+        let payload_length = u32::decode(buf)?;
+        Ok(Self {
+            protocol_version,
+            inverse_protocol_version,
+            payload_type,
+            payload_length,
+        })
+    }
 }

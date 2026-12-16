@@ -11,6 +11,7 @@ pub mod vehicle_identification;
 
 use ace_core::{FrameRead, FrameWrite};
 pub use alive_check::*;
+use automotive_diag::doip::PayloadType;
 pub use diagnostic_message::*;
 pub use diagnostic_message_ack::*;
 pub use diagnostic_message_nack::*;
@@ -21,8 +22,7 @@ pub use routing_activation::*;
 pub use vehicle_announcement_message::*;
 pub use vehicle_identification::*;
 
-use crate::error::DoipError;
-use crate::header::PayloadType;
+use crate::error::{DoipError, DoipValidationError};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Payload<'a> {
@@ -96,6 +96,11 @@ impl<'a> Payload<'a> {
             )),
             PayloadType::DiagnosticMessageNack => Ok(Self::DiagnosticMessageNack(
                 DiagnosticMessageNack::decode(buf)?,
+            )),
+            // `PayloadType` is `#[non_exhaustive]`: a type this crate has no payload for is
+            // treated like an unknown payload type.
+            other => Err(DoipError::Validation(
+                DoipValidationError::UnknownPayloadType(u16::from(other)),
             )),
         }
     }

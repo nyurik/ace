@@ -15,9 +15,10 @@ categories = ["development-tools", "network-programming", "automotive"]
 default = []
 alloc = ["ace-core/alloc"]
 std = ["alloc", "ace-core/std"]
-defmt = ["dep:defmt", "heapless/defmt", "ace-core/defmt"]
+defmt = ["dep:defmt", "heapless/defmt", "ace-core/defmt", "automotive_diag/defmt"]
 
 [dependencies]
 ace-core.workspace = true
+automotive_diag.workspace = true
 defmt = { workspace = true, optional = true }
 heapless.workspace = true

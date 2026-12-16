@@ -1,5 +1,7 @@
 #![cfg_attr(not(feature = "tokio"), no_std)]
 
+pub use automotive_diag;
+
 pub mod codec;
 pub mod error;
 pub mod ext;

@@ -314,3 +314,178 @@ where
 }
 
 // endregion: Free functions
+
+// region: automotive_diag impls
+
+/// Every `automotive_diag` `*Byte` type (for example `UdsSessionTypeByte`) is a one-byte field.
+/// Decoding never fails on the value: unknown bytes become `ByteWrapper::Extended`.
+impl<'a, T> FrameRead<'a> for automotive_diag::ByteWrapper<T>
+where
+    Self: From<u8>,
+{
+    type Error = CodecError;
+
+    fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+        u8::decode(buf).map(Self::from)
+    }
+}
+
+impl<T: Copy + Into<u8>> FrameWrite for automotive_diag::ByteWrapper<T> {
+    type Error = CodecError;
+
+    fn encode<W: Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
+        u8::from(*self).encode(buf)
+    }
+}
+
+/// Plain `automotive_diag` enums are one-byte fields that reject unknown values, with the same
+/// error the `FrameCodec` derive returns for an unknown discriminant. Use the `*Byte` wrapper
+/// instead where unknown values must be kept.
+macro_rules! frame_codec_for_enum {
+    ($($ty:ty),+ $(,)?) => {$(
+        impl<'a> FrameRead<'a> for $ty {
+            type Error = CodecError;
+
+            fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+                let value = u8::decode(buf)?;
+                Self::try_from(value)
+                    .map_err(|_| CodecError::InvalidFrame(crate::codec_err_str("unknown discriminant")))
+            }
+        }
+
+        impl FrameWrite for $ty {
+            type Error = CodecError;
+
+            fn encode<W: Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
+                u8::from(*self).encode(buf)
+            }
+        }
+    )+};
+}
+
+frame_codec_for_enum!(
+    automotive_diag::doip::ActionCode,
+    automotive_diag::doip::ActivationCode,
+    automotive_diag::doip::ActivationType,
+    automotive_diag::doip::DiagnosticAckCode,
+    automotive_diag::doip::DiagnosticNackCode,
+    automotive_diag::doip::NackCode,
+    automotive_diag::doip::NodeType,
+    automotive_diag::doip::PowerMode,
+    automotive_diag::doip::ProtocolVersion,
+    automotive_diag::doip::SyncStatus,
+    automotive_diag::uds::AuthenticationReturnParameter,
+    automotive_diag::uds::CommunicationLevel,
+    automotive_diag::uds::DataDefinitionType,
+    automotive_diag::uds::DtcFormatIdentifier,
+    automotive_diag::uds::DtcSettingType,
+    automotive_diag::uds::DtcSubFunction,
+    automotive_diag::uds::FileTransferMode,
+    automotive_diag::uds::LinkControlType,
+    automotive_diag::uds::PeriodicTransmissionMode,
+    automotive_diag::uds::ResetType,
+    automotive_diag::uds::RoutineControlType,
+    automotive_diag::uds::UdsCommand,
+    automotive_diag::uds::UdsError,
+    automotive_diag::uds::UdsSessionType,
+);
+
+/// The `DoIP` payload type is a big-endian `u16`. Unknown values are an error.
+impl<'a> FrameRead<'a> for automotive_diag::doip::PayloadType {
+    type Error = CodecError;
+
+    fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+        let value = u16::decode(buf)?;
+        Self::try_from(value).map_err(|_| {
+            CodecError::InvalidFrame(crate::codec_err_str("unknown DoIP payload type"))
+        })
+    }
+}
+
+impl FrameWrite for automotive_diag::doip::PayloadType {
+    type Error = CodecError;
+
+    fn encode<W: Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
+        u16::from(*self).encode(buf)
+    }
+}
+
+/// `automotive_diag` range enums (for example `UdsSessionTypeByte`) map every raw value to exactly
+/// one variant, so decoding never fails on the value.
+macro_rules! frame_codec_for_range_enum {
+    ($repr:ty => $($ty:ty),+ $(,)?) => {$(
+        impl<'a> FrameRead<'a> for $ty {
+            type Error = CodecError;
+
+            fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+                <$repr>::decode(buf).map(Self::from_raw)
+            }
+        }
+
+        impl FrameWrite for $ty {
+            type Error = CodecError;
+
+            fn encode<W: Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
+                self.get().encode(buf)
+            }
+        }
+    )+};
+}
+
+frame_codec_for_range_enum!(u8 =>
+    automotive_diag::doip::ActionCodeByte,
+    automotive_diag::doip::ActivationCodeByte,
+    automotive_diag::doip::ActivationTypeByte,
+    automotive_diag::uds::AuthenticationReturnParameterByte,
+    automotive_diag::uds::ResetTypeByte,
+    automotive_diag::uds::UdsErrorByte,
+    automotive_diag::uds::UdsSessionTypeByte,
+);
+
+#[cfg(test)]
+mod automotive_diag_tests {
+    use automotive_diag::doip::{NackCode, NackCodeByte, PayloadType};
+
+    use super::*;
+
+    fn round_trip<'a, T>(bytes: &'a [u8]) -> T
+    where
+        T: FrameRead<'a, Error = CodecError> + FrameWrite<Error = CodecError>,
+    {
+        let mut cursor = bytes;
+        let value = T::decode(&mut cursor).unwrap();
+        assert!(cursor.is_empty());
+        let mut out = [0u8; 4];
+        let remaining = {
+            let mut w = &mut out[..];
+            value.encode(&mut w).unwrap();
+            w.len()
+        };
+        assert_eq!(&out[..out.len() - remaining], bytes);
+        value
+    }
+
+    #[test]
+    fn byte_wrapper_known_and_unknown_values() {
+        let v: NackCodeByte = round_trip(&[0x01]);
+        assert_eq!(v, NackCodeByte::Standard(NackCode::UnknownPayloadType));
+        let v: NackCodeByte = round_trip(&[0xEE]);
+        assert_eq!(v, NackCodeByte::Extended(0xEE));
+    }
+
+    #[test]
+    fn payload_type() {
+        let v: PayloadType = round_trip(&[0x80, 0x01]);
+        assert_eq!(v, PayloadType::DiagnosticMessage);
+        assert!(PayloadType::decode(&mut &[0x80, 0x04][..]).is_err());
+    }
+
+    #[test]
+    fn plain_enum_rejects_unknown_values() {
+        let v: NackCode = round_trip(&[0x01]);
+        assert_eq!(v, NackCode::UnknownPayloadType);
+        assert!(NackCode::decode(&mut &[0xEE][..]).is_err());
+    }
+}
+
+// endregion: automotive_diag impls

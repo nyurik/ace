@@ -323,20 +323,3 @@ impl<'a> FrameRead<'a> for ReadDirResponse<'a> {
         })
     }
 }
-
-#[repr(u8)]
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum ModeOfOperation {
-    #[frame(id = 0x01)]
-    AddFile,
-    #[frame(id = 0x02)]
-    DeleteFile,
-    #[frame(id = 0x03)]
-    ReplaceFile,
-    #[frame(id = 0x04)]
-    ReadFile,
-    #[frame(id = 0x05)]
-    ReadDir,
-}

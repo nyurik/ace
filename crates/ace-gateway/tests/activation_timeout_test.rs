@@ -4,8 +4,9 @@
 
 use ace_core::clock::Instant;
 use ace_core::codec::FrameWrite;
-use ace_doip::header::{DoipHeader, PayloadType, ProtocolVersion};
-use ace_doip::payload::{ActivationCode, RoutingActivationResponse};
+use ace_doip::automotive_diag::doip::{ActivationCode, PayloadType, ProtocolVersion};
+use ace_doip::header::DoipHeader;
+use ace_doip::payload::RoutingActivationResponse;
 use ace_gateway::tester::{
     DoipConnection, DoipConnectionConfig, DoipConnectionPhase, DoipTesterEvent,
 };
@@ -45,7 +46,7 @@ fn activation_success_frame() -> heapless::Vec<u8, 64> {
     let response = RoutingActivationResponse {
         logical_address: TESTER_ADDRESS.to_be_bytes(),
         source_address: GATEWAY_ADDRESS.to_be_bytes(),
-        activation_code: ActivationCode::SuccessfullyActivated,
+        activation_code: ActivationCode::SuccessfullyActivated.into(),
         reserved: [0u8; 4],
         reserved_for_oem: None,
     };
@@ -55,10 +56,10 @@ fn activation_success_frame() -> heapless::Vec<u8, 64> {
     response.encode(&mut cursor).expect("payload encodes");
     let payload_len = 32 - cursor.len();
 
-    let version = ProtocolVersion::Iso13400_2012;
+    let version = ProtocolVersion::V2012;
     let header = DoipHeader {
-        protocol_version: version,
-        inverse_protocol_version: !(version as u8),
+        protocol_version: version.into(),
+        inverse_protocol_version: !u8::from(version),
         payload_type: PayloadType::RoutingActivationResponse,
         payload_length: payload_len as u32,
     };

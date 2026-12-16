@@ -14,13 +14,13 @@ Proc-macro crate. Provides `#[derive(FrameCodec)]` which generates `FrameRead` a
 #[derive(Clone, Debug, PartialEq, Eq, FrameCodec)]
 #[frame(error = UdsError)]
 pub struct DiagnosticSessionControlRequest {
-    pub session_type: DiagnosticSessionType,
+    pub session_type: SessionKind,
 }
 
 #[repr(u8)]
 #[derive(Clone, Debug, PartialEq, Eq, FrameCodec)]
 #[frame(error = UdsError)]
-pub enum DiagnosticSessionType {
+pub enum SessionKind {
     #[frame(id = 0x01)]
     DefaultSession,
     #[frame(id = 0x02)]

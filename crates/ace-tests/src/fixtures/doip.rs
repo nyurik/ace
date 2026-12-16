@@ -9,7 +9,7 @@
 
 use ace_can::IsoTpAddressingMode;
 use ace_core::Vec;
-use ace_doip::payload::ActivationType;
+use ace_doip::automotive_diag::doip::{ActivationType, ActivationTypeByte};
 use ace_doip::session::{ActivationAuthProvider, ActivationDenialReason};
 use ace_gateway::config::{CanNodeEntry, GatewayConfig};
 use ace_gateway::ecu_node::EcuNode;
@@ -689,7 +689,7 @@ impl EcuNodeConfig {
 pub struct GatewayNodeConfig<const MAX_ECUS: usize> {
     pub logical_address: u16,
     pub tester_address: u16,
-    pub activation_type: ActivationType,
+    pub activation_type: ActivationTypeByte,
     pub ecus: Vec<EcuNodeConfig, MAX_ECUS>,
 }
 
@@ -698,7 +698,7 @@ impl<const MAX_ECUS: usize> GatewayNodeConfig<MAX_ECUS> {
         Self {
             logical_address,
             tester_address,
-            activation_type: ActivationType::Default,
+            activation_type: ActivationType::Default.into(),
             ecus: Vec::new(),
         }
     }
@@ -708,7 +708,7 @@ impl<const MAX_ECUS: usize> GatewayNodeConfig<MAX_ECUS> {
         self
     }
 
-    pub fn with_activation_type(mut self, t: ActivationType) -> Self {
+    pub fn with_activation_type(mut self, t: ActivationTypeByte) -> Self {
         self.activation_type = t;
         self
     }
@@ -949,7 +949,7 @@ impl<const MAX_GATEWAYS: usize, const MAX_ECUS: usize>
             let gateway = DoipGateway::new(gw_builder, TestActivationAuthProvider, gw_addr.clone());
 
             let conn_config = DoipConnectionConfig::new(gw_config.logical_address)
-                .with_activation_type(gw_config.activation_type.clone());
+                .with_activation_type(gw_config.activation_type);
 
             let conn_id = tester
                 .open_connection(conn_config)

@@ -8,7 +8,7 @@ use crate::constants::{
     SUPPRESS_POSITIVE_RESPONSE_MASK,
 };
 use crate::error::{UdsError, ValidationError};
-use crate::message::{NegativeResponseCode, ServiceIdentifier, UdsMessage, decode_message};
+use crate::message::{ServiceIdentifier, UdsMessage, decode_message};
 
 // region: UdsFrameExt
 
@@ -90,14 +90,14 @@ pub trait UdsFrameExt<'a> {
     #[must_use]
     fn is_negative_response(&self) -> bool;
 
-    /// Returns the `NegativeResponseCode` if this is a negative response.
+    /// Returns the negative response code ([`automotive_diag::uds::UdsError`]) if this is a negative response.
     ///
     /// Negative response format: `[0x7F, RequestedSID, NRC]`
     ///
     /// Returns `None` if this is not a negative response or the frame
     /// is too short to contain an NRC byte.
     #[must_use]
-    fn negative_response_code(&self) -> Option<NegativeResponseCode>;
+    fn negative_response_code(&self) -> Option<automotive_diag::uds::UdsError>;
 
     /// Returns the requested `ServiceIdentifier` from a negative response.
     ///
@@ -216,13 +216,13 @@ impl<'a> UdsFrameExt<'a> for UdsFrame<'a> {
         self.service_identifier() == Some(ServiceIdentifier::NegativeResponse)
     }
 
-    fn negative_response_code(&self) -> Option<NegativeResponseCode> {
+    fn negative_response_code(&self) -> Option<automotive_diag::uds::UdsError> {
         if !self.is_negative_response() {
             return None;
         }
         let byte = self.as_bytes().get(NEGATIVE_RESPONSE_NRC_OFFSET)?;
         let mut buf = core::slice::from_ref(byte);
-        NegativeResponseCode::decode(&mut buf).ok()
+        automotive_diag::uds::UdsError::decode(&mut buf).ok()
     }
 
     fn requested_service_identifier(&self) -> Option<ServiceIdentifier> {
@@ -313,7 +313,7 @@ impl<'a> UdsFrameExt<'a> for UdsFrameMut<'a> {
         UdsFrame::from_slice(self.as_bytes()).is_negative_response()
     }
 
-    fn negative_response_code(&self) -> Option<NegativeResponseCode> {
+    fn negative_response_code(&self) -> Option<automotive_diag::uds::UdsError> {
         UdsFrame::from_slice(self.as_bytes()).negative_response_code()
     }
 

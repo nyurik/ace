@@ -20,12 +20,14 @@ use ace_core::clock::Instant;
 use ace_core::io::{InboundFrame, NodeAddress};
 use ace_core::storage::CapacityError;
 use ace_core::{FrameWrite, Vec};
+use ace_doip::automotive_diag::doip::{
+    DiagnosticAckCode, DiagnosticNackCode, NackCode, PayloadType, ProtocolVersion,
+};
 use ace_doip::error::DoipError;
 use ace_doip::ext::DoipFrameExt;
-use ace_doip::header::{DoipHeader, PayloadType, ProtocolVersion};
+use ace_doip::header::DoipHeader;
 use ace_doip::payload::{
-    AliveCheckRequest, AliveCheckResponse, DiagnosticAckCode, DiagnosticMessageAck,
-    DiagnosticMessageNack, DiagnosticNackCode, GenericNack, NackCode,
+    AliveCheckRequest, AliveCheckResponse, DiagnosticMessageAck, DiagnosticMessageNack, GenericNack,
 };
 use ace_doip::session::{
     ActivationAuthProvider, ActivationStateMachine, ConnectionAction, ConnectionState,
@@ -598,7 +600,7 @@ where
         let mut supported = Vec::new();
 
         for t in &self.config.supported_activation_types {
-            let _ = supported.push(t.clone());
+            let _ = supported.push(*t);
         }
 
         let activation = ActivationStateMachine::new(
@@ -679,7 +681,9 @@ where
     ) -> Result<Option<DiagnosticNackCode>, GatewayError> {
         let node = match self.config.find_node(target_address) {
             Some(n) => n.clone(),
-            None => return Ok(Some(DiagnosticNackCode::UnknownTargetAddress)),
+            None => {
+                return Ok(Some(DiagnosticNackCode::UnknownTargetAddress));
+            }
         };
 
         let tester_address = self.connections[slot_idx].tester_address.unwrap_or(0);
@@ -756,7 +760,9 @@ where
             .find(|n| n.request_can_id == node.request_can_id)
         {
             Some(n) => n.max_single_frame_payload(),
-            None => return Ok(Some(DiagnosticNackCode::TargetUnreachable)),
+            None => {
+                return Ok(Some(DiagnosticNackCode::TargetUnreachable));
+            }
         };
 
         if uds_data.len() > single_frame_limit {
@@ -884,7 +890,7 @@ where
                 let ack = DiagnosticMessageNack {
                     source_address: source_address.to_be_bytes(),
                     target_address: target_address.to_be_bytes(),
-                    nack_code,
+                    nack_code: nack_code.into(),
                 };
                 self.encode_and_send_tcp(tester, PayloadType::DiagnosticMessageNack, &ack)?;
             }
@@ -908,7 +914,7 @@ where
                         let ack = DiagnosticMessageAck {
                             source_address: gateway_address.to_be_bytes(),
                             target_address: source_address.to_be_bytes(),
-                            ack_code: DiagnosticAckCode::Acknowledged,
+                            ack_code: DiagnosticAckCode::Acknowledged.into(),
                             data: &[],
                         };
                         self.encode_and_send_tcp(tester, PayloadType::DiagnosticMessageAck, &ack)?;
@@ -917,7 +923,7 @@ where
                         let nack = DiagnosticMessageNack {
                             source_address: gateway_address.to_be_bytes(),
                             target_address: source_address.to_be_bytes(),
-                            nack_code,
+                            nack_code: nack_code.into(),
                         };
                         self.encode_and_send_tcp(
                             tester,
@@ -973,10 +979,10 @@ where
 
         let payload_len = TCP_MAX_FRAME - payload_slice.len();
 
-        let version_byte = self.config.protocol_version as u8;
+        let version_byte = u8::from(self.config.protocol_version);
 
         let header = DoipHeader {
-            protocol_version: self.config.protocol_version,
+            protocol_version: self.config.protocol_version.into(),
             inverse_protocol_version: !version_byte,
             payload_type,
             payload_length: payload_len as u32,
@@ -1018,8 +1024,8 @@ where
         let payload_len = 4 + uds_data.len();
 
         let header = DoipHeader {
-            protocol_version: ProtocolVersion::Iso13400_2012,
-            inverse_protocol_version: !(ProtocolVersion::Iso13400_2012 as u8),
+            protocol_version: ProtocolVersion::V2012.into(),
+            inverse_protocol_version: !u8::from(ProtocolVersion::V2012),
             payload_type: PayloadType::DiagnosticMessage,
             payload_length: payload_len as u32,
         };
@@ -1053,7 +1059,7 @@ where
 
     fn send_generic_nack(&mut self, dst: &NodeAddress) -> Result<(), GatewayError> {
         let nack = GenericNack {
-            nack_code: NackCode::InvalidPayloadLength,
+            nack_code: NackCode::InvalidPayloadLength.into(),
         };
 
         self.encode_and_send_tcp(dst, PayloadType::GenericNack, &nack)

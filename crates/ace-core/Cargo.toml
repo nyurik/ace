@@ -15,9 +15,10 @@ categories = ["development-tools", "network-programming", "automotive"]
 default = []
 alloc = ["bytes", "defmt?/alloc"]
 std = ["alloc", "bytes?/std"]
-defmt = ["dep:defmt", "heapless/defmt"]
+defmt = ["dep:defmt", "heapless/defmt", "automotive_diag/defmt"]
 
 [dependencies]
+automotive_diag.workspace = true
 bytes = { workspace = true, optional = true }
 defmt = { workspace = true, optional = true }
 heapless.workspace = true

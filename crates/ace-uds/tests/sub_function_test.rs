@@ -7,27 +7,27 @@
 use ace_proto::uds::UdsFrame;
 use ace_uds::ext::UdsFrameExt;
 use ace_uds::message::ServiceIdentifier;
-use ace_uds::message::service::{UdsServiceRequest, UdsServiceResponse};
+use automotive_diag::uds::UdsCommand;
 
 #[test]
 fn periodic_and_ddid_services_carry_a_sub_function() {
     assert!(
-        ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDataByPeriodicIdentifier)
+        ServiceIdentifier::UdsServiceRequest(UdsCommand::ReadDataByPeriodicIdentifier)
             .has_sub_function(),
         "0x2A must list its sub-function"
     );
     assert!(
-        ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::DynamicallyDefineDataIdentifier)
+        ServiceIdentifier::UdsServiceRequest(UdsCommand::DynamicallyDefineDataIdentifier)
             .has_sub_function(),
         "0x2C must list its sub-function"
     );
 
     assert!(
-        ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ReadDataByPeriodicIdentifier)
+        ServiceIdentifier::UdsServiceResponse(UdsCommand::ReadDataByPeriodicIdentifier)
             .has_sub_function()
     );
     assert!(
-        ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::DynamicallyDefineDataIdentifier)
+        ServiceIdentifier::UdsServiceResponse(UdsCommand::DynamicallyDefineDataIdentifier)
             .has_sub_function()
     );
 }
