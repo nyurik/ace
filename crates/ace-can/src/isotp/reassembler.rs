@@ -110,6 +110,9 @@ pub struct Reassembler<const MAX_FRAME: usize> {
     state: ReassemblerState,
     /// N_Cr: the next consecutive frame must arrive by then. Set by `feed_at`.
     cr_deadline: Option<Instant>,
+    /// Whether `feed` applies the classic CAN length rules. See
+    /// [`Reassembler::with_strict_classic_dlc`].
+    strict_classic_dlc: bool,
 }
 
 impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
@@ -119,6 +122,60 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
             buf: [0u8; MAX_FRAME],
             state: ReassemblerState::Idle,
             cr_deadline: None,
+            strict_classic_dlc: false,
+        }
+    }
+
+    /// Applies the classic CAN (8-byte frame) length rules of ISO 15765-2 to every received
+    /// frame. Off by default.
+    ///
+    /// By default the reassembler trusts the PCI lengths and accepts the CAN FD forms on any
+    /// frame length. With this set, `feed` refuses with [`IsoTpError::InvalidLength`], leaving
+    /// any reception in progress untouched:
+    ///
+    /// - a frame longer than a classic frame (8 bytes less the addressing byte),
+    /// - a single frame with SF_DL 0 (the CAN FD escape) or above 7 (6 with an addressing byte),
+    /// - a first frame shorter than the full classic frame, or with FF_DL below 8 (7 with an
+    ///   addressing byte), which includes the CAN FD escape (FF_DL 0).
+    ///
+    /// ISO 15765-2 has a receiver ignore such frames. Consecutive frames are not checked (a short
+    /// consecutive frame that is not the last one is still accepted). Use it only on classic CAN.
+    ///
+    /// Note that `InvalidLength` from [`Self::feed`] then has two meanings: refused by these
+    /// checks (a reception in progress continues) or a malformed first frame (the reception is
+    /// dropped). [`Self::message`] returning `None` tells a caller that a reception is still in
+    /// progress.
+    pub fn with_strict_classic_dlc(mut self, strict: bool) -> Self {
+        self.strict_classic_dlc = strict;
+        self
+    }
+
+    /// The classic CAN length rules of [`Self::with_strict_classic_dlc`].
+    fn check_classic_dlc(&self, pci_bytes: &[u8]) -> Result<(), IsoTpError> {
+        // Bytes left for PCI and data in an 8-byte frame after the addressing byte.
+        let frame_len = 8 - self.config.addressing_mode.pci_offset();
+        if pci_bytes.len() > frame_len {
+            return Err(IsoTpError::InvalidLength);
+        }
+        let Some(&pci) = pci_bytes.first() else {
+            // Too short for any PCI: `PciFrame::parse` reports it.
+            return Ok(());
+        };
+        let valid = match pci >> 4 {
+            // Single frame: SF_DL in the low nibble, 0 being the CAN FD escape.
+            0x0 => (1..frame_len).contains(&usize::from(pci & 0x0F)),
+            // First frame: fills the frame, and announces more than one single frame holds.
+            0x1 => {
+                let ff_dl = (usize::from(pci & 0x0F) << 8)
+                    | usize::from(pci_bytes.get(1).copied().unwrap_or(0));
+                pci_bytes.len() == frame_len && ff_dl >= frame_len
+            }
+            _ => true,
+        };
+        if valid {
+            Ok(())
+        } else {
+            Err(IsoTpError::InvalidLength)
         }
     }
 
@@ -167,6 +224,9 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
         self.poll_timeout(now)?;
         let result = self.feed(pci_bytes);
         self.cr_deadline = match self.state {
+            // A rejected frame is not the awaited consecutive frame: keep the running N_Cr, so
+            // invalid traffic cannot hold a reception open forever.
+            ReassemblerState::Active { .. } if result.is_err() => self.cr_deadline,
             ReassemblerState::Active { .. } => Some(now + self.config.n_cr),
             ReassemblerState::Idle => None,
         };
@@ -209,6 +269,9 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
     /// The caller must strip the addressing prefix byte before calling this
     /// function - byte 0 of `pci_bytes` must be the PCI byte.
     pub fn feed(&mut self, pci_bytes: &[u8]) -> Result<ReassembleResult, IsoTpError> {
+        if self.strict_classic_dlc {
+            self.check_classic_dlc(pci_bytes)?;
+        }
         let pci = PciFrame::parse(pci_bytes)?;
 
         match pci {
