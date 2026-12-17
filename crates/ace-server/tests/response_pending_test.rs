@@ -326,10 +326,32 @@ fn a_second_request_while_pending_is_refused() {
         sent[0].1[2], 0x21,
         "busyRepeatRequest - retry, the request itself was fine"
     );
+    assert_eq!(
+        sent[0].0.0, TESTER,
+        "the refusal goes to the requester, not to the server's own address"
+    );
     assert!(
         s.has_pending_request(),
         "the first request is still the one owed an answer"
     );
+}
+
+/// A functionally addressed request while one is pending is refused too, and the refusal also
+/// goes to the requester. busyRepeatRequest is not one of the codes withheld on a functional
+/// request.
+#[test]
+fn a_functional_request_while_pending_is_refused_to_the_requester() {
+    let mut s = server();
+    read_did(&mut s, PHYSICAL);
+    let _ = out(&mut s);
+
+    read_did(&mut s, FUNCTIONAL);
+
+    let sent = out(&mut s);
+    assert_eq!(sent.len(), 1, "busyRepeatRequest is not suppressed");
+    assert_eq!(sent[0].0.0, TESTER, "answered to whoever asked");
+    assert_eq!(sent[0].1.as_slice(), &[0x7F, 0x22, 0x21]);
+    assert!(s.has_pending_request());
 }
 
 // endregion: One request at a time

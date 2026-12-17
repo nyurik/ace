@@ -597,14 +597,14 @@ where
         // UDS allows one request at a time on a physical connection. Accepting a second
         // while a response is still pending would leave two requests competing for one
         // pending slot, and the first - already promised an answer - would never get one.
+        //
+        // The refusal goes to the requester (`src`). It used to go to `frame.dst`, the server's
+        // own physical or functional address, so the tester never saw it. `nrc_raw` applies the
+        // functional suppression rule like every other refusal; busyRepeatRequest is not one of
+        // the suppressed codes, so a functional request is answered too.
         if self.pending.is_some() {
             let sid = data.first().copied().unwrap_or(0);
-            return self.nrc_raw_unconditional(
-                &frame.dst.clone(),
-                sid,
-                H::Error::busy_repeat_request().into(),
-                now,
-            );
+            return self.nrc_raw(src, sid, H::Error::busy_repeat_request().into(), now);
         }
 
         let frame = UdsFrame::from_slice(data);
