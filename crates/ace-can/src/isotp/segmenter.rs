@@ -158,6 +158,30 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
         }
     }
 
+    /// Whether no transfer is in progress: nothing was started, the last frame went out, or the
+    /// transfer ended (reset, error, timeout).
+    pub const fn is_idle(&self) -> bool {
+        matches!(self.state, SegmenterState::Idle)
+    }
+
+    /// Whether the transfer is waiting for the receiver's flow control (after the first frame,
+    /// at the end of a block, or after a WAIT).
+    pub const fn is_waiting_for_flow_control(&self) -> bool {
+        matches!(self.state, SegmenterState::WaitingForFlowControl { .. })
+    }
+
+    /// The raw STmin byte of the last ContinueToSend flow control, while consecutive frames are
+    /// being sent. `None` before the first frame, while waiting for flow control and when idle.
+    ///
+    /// For callers that pace frames themselves with [`Self::next_frame`]. ISO 15765-2 encoding:
+    /// 0x00 to 0x7F milliseconds, 0xF1 to 0xF9 100 to 900 microseconds, other values reserved.
+    pub const fn peer_st_min(&self) -> Option<u8> {
+        match self.state {
+            SegmenterState::Sending { sent, st_min, .. } if sent > 0 => Some(st_min),
+            _ => None,
+        }
+    }
+
     /// Begins a new segmentation session with the given payload.
     pub fn start(&mut self, payload: &[u8]) -> Result<(), IsoTpError> {
         if payload.is_empty() {
