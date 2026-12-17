@@ -106,10 +106,6 @@ impl SessionState {
             dtc_setting_on: true,
         }
     }
-
-    fn is_default(&self) -> bool {
-        self.session_type == 0x01
-    }
 }
 
 // endregion: SessionState
@@ -487,12 +483,19 @@ where
         security_provider: S,
         address: NodeAddress,
     ) -> Self {
+        // A default session missing from the configuration would refuse every service.
+        debug_assert!(
+            config.default_session == 0x01 || config.find_session(config.default_session).is_some(),
+            "the default session must be configured"
+        );
+        let mut session = SessionState::new();
+        session.session_type = config.default_session;
         Self {
             config,
             handler,
             security_provider,
             address,
-            session: SessionState::new(),
+            session,
             security: SecurityState::new(),
             periodic: PeriodicState::new(),
             transfer: None,
@@ -846,9 +849,13 @@ where
     }
 
     fn check_s3(&mut self, now: Instant) {
-        // While a request is pending the server is busy answering it, not idle: S3 must not
-        // drop the session (and relock security) before the final response goes out.
-        if self.session.is_default() || self.pending.is_some() {
+        // S3 never runs in ISO defaultSession (0x01), even with another power-on default. While a
+        // request is pending the server is busy answering it, not idle: S3 must not drop the
+        // session (and relock security) before the final response goes out.
+        if self.session.session_type == 0x01
+            || self.session.session_type == self.config.default_session
+            || self.pending.is_some()
+        {
             return;
         }
         let s3 = self
@@ -858,7 +865,7 @@ where
         if let Some(elapsed) = now.checked_duration_since(self.session.last_rx)
             && elapsed > s3
         {
-            self.session.session_type = 0x01;
+            self.session.session_type = self.config.default_session;
             self.session.security_level = 0;
             self.session.dtc_setting_on = true;
             self.security.clear_pending();
@@ -1225,7 +1232,7 @@ where
         self.session.session_type = session_type;
         self.session.security_level = 0;
         self.session.last_rx = now;
-        if session_type == 0x01 {
+        if session_type == 0x01 || session_type == self.config.default_session {
             // ISO 14229-1: DTC setting is switched back on when the default session is entered.
             self.session.dtc_setting_on = true;
         }
@@ -1301,7 +1308,7 @@ where
         // holding an unlocked level - a privilege that should not outlive the reset.
         //
         // Ordered after the response so the answer reflects the request that was accepted.
-        self.session.session_type = 0x01;
+        self.session.session_type = self.config.default_session;
         self.session.security_level = 0;
         self.session.dtc_setting_on = true;
         self.session.last_rx = now;

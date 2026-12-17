@@ -254,6 +254,9 @@ pub struct ServerConfig<
     /// Idle time after which an unlocked security level is locked again, in any session.
     /// `None` (the default) relies on S3 alone. See [`Self::with_security_timeout`].
     pub security_timeout: Option<Duration>,
+    /// The session the server starts in and returns to (S3 timeout, ECU reset).
+    /// See [`Self::with_default_session`].
+    pub default_session: u8,
 }
 
 impl<
@@ -272,6 +275,7 @@ impl<
             data_identifiers: Vec::new(),
             security_levels: Vec::new(),
             security_timeout: None,
+            default_session: 0x01,
         }
     }
 
@@ -341,6 +345,17 @@ impl<
     /// default.
     pub fn with_security_timeout(mut self, timeout: Duration) -> Self {
         self.security_timeout = Some(timeout);
+        self
+    }
+
+    /// Sets the session the server starts in and returns to on an S3 timeout or an ECU reset.
+    ///
+    /// ISO 14229-1 defines this as the defaultSession, 0x01, which is the default. A server whose
+    /// power-on session is another one (for example a vehicle-manufacturer-specific session)
+    /// sets it here. It must be one of the configured sessions. S3 does not run in this session
+    /// (nor in 0x01), and entering it (or 0x01) switches DTC setting back on.
+    pub fn with_default_session(mut self, session_type: u8) -> Self {
+        self.default_session = session_type;
         self
     }
 
