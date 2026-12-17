@@ -522,6 +522,19 @@ where
         self.config.functional_address
     }
 
+    /// The application handler.
+    ///
+    /// For state the application keeps in its handler and also needs outside a request, for
+    /// example to finish a pending request.
+    pub fn handler(&self) -> &H {
+        &self.handler
+    }
+
+    /// The application handler, mutably (see [`Self::handler`]).
+    pub fn handler_mut(&mut self) -> &mut H {
+        &mut self.handler
+    }
+
     pub fn session_type(&self) -> u8 {
         self.session.session_type
     }
