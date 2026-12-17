@@ -12,7 +12,9 @@ use crate::isotp::pci::{FlowStatus, PciFrame};
 pub struct SegmenterConfig {
     pub addressing_mode: IsoTpAddressingMode,
 
-    /// Maximum data bytes per CAN frame - 8 for classic CAN, up to 64 for CAN FD.
+    /// Length of the whole CAN frame - 8 for classic CAN, up to 64 for CAN FD. With extended or
+    /// mixed addressing it includes the address byte the caller adds, so the segmenter writes at
+    /// most one byte less.
     pub max_frame_data_len: usize,
 
     /// Byte used to pad each frame up to the full frame length. `None` (the default) sends
@@ -388,13 +390,17 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                 st_min,
             } => {
                 let total = self.payload.len();
-                let max_data = self.config.max_frame_data_len;
+                // With extended or mixed addressing the caller puts the address byte in front of
+                // every frame, so PCI and data get one byte less of the frame.
+                let offset = self.config.addressing_mode.pci_offset();
+                let max_data = self.config.max_frame_data_len.saturating_sub(offset);
 
                 // Max single frame payload depends on frame type and addressing mode
-                let max_sf = match max_data {
+                let max_sf = match self.config.max_frame_data_len {
                     8 => self.config.addressing_mode.max_sf_payload_classic(),
                     _ => self.config.addressing_mode.max_sf_payload_fd(),
-                };
+                }
+                .saturating_sub(offset);
 
                 // region: Single frame
 
@@ -432,7 +438,10 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                     };
 
                     let pci_len = pci.encode_header(out_buf)?;
-                    let data_in_ff = (max_data - pci_len).min(total);
+                    let Some(room) = max_data.checked_sub(pci_len).filter(|room| *room > 0) else {
+                        return Err(IsoTpError::FrameTooShort { actual: max_data });
+                    };
+                    let data_in_ff = room.min(total);
                     let end = pci_len + data_in_ff;
 
                     if out_buf.len() < end {
@@ -461,7 +470,10 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                 };
 
                 let pci_len = pci.encode_header(out_buf)?;
-                let data_in_cf = (max_data - pci_len).min(remaining.len());
+                let Some(room) = max_data.checked_sub(pci_len).filter(|room| *room > 0) else {
+                    return Err(IsoTpError::FrameTooShort { actual: max_data });
+                };
+                let data_in_cf = room.min(remaining.len());
                 let end = pci_len + data_in_cf;
 
                 if out_buf.len() < end {
