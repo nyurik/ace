@@ -218,6 +218,66 @@ fn completing_with_nothing_pending_is_an_error() {
     );
 }
 
+/// The session timer (S3) restarts when the final response goes out, not when the request came
+/// in, so work that outlasts S3 does not end the session as soon as it is answered.
+#[test]
+fn the_final_response_restarts_s3() {
+    const EXTENDED: u8 = 0x03;
+    const S3_MS: u64 = 5_000;
+    let mut extended = SessionConfig::default_session();
+    extended.session_type = EXTENDED;
+    extended.s3_timeout = Duration::from_millis(S3_MS);
+
+    let config = ServerConfig::new(PHYSICAL, FUNCTIONAL)
+        .with_session(SessionConfig::default_session())
+        .with_session(extended)
+        .with_service(ServiceConfig::new(0x10, &[0x01, EXTENDED]))
+        .with_service(ServiceConfig::new(0x22, &[EXTENDED]))
+        .with_did(DidConfig::read_only(0xF190, &[EXTENDED]));
+    let mut s = TestServer::new(
+        config,
+        Handler {
+            still_working: true,
+        },
+        Provider,
+        NodeAddress(u32::from(PHYSICAL)),
+    );
+
+    let send = |s: &mut TestServer, request: &[u8], at: Instant| {
+        let frame = InboundFrame::new(
+            NodeAddress(TESTER),
+            NodeAddress(u32::from(PHYSICAL)),
+            request,
+        );
+        s.handle(&frame, at).expect("handled");
+    };
+    send(&mut s, &[0x10, EXTENDED], Instant::ZERO);
+    send(&mut s, &[0x22, 0xF1, 0x90], Instant::ZERO);
+    assert!(s.has_pending_request());
+    let _ = out(&mut s);
+
+    // The work finishes after S3 has elapsed since the request.
+    let done = Instant::ZERO + Duration::from_millis(S3_MS + 1_000);
+    s.complete_pending(&[0xF1, 0x90, 0xAA], done)
+        .expect("a request was pending");
+    let _ = out(&mut s);
+
+    s.tick(done + Duration::from_millis(S3_MS)).expect("tick");
+    assert_eq!(
+        s.session_type(),
+        EXTENDED,
+        "S3 runs from the final response"
+    );
+
+    s.tick(done + Duration::from_millis(S3_MS + 1))
+        .expect("tick");
+    assert_eq!(
+        s.session_type(),
+        0x01,
+        "and still ends the session after S3"
+    );
+}
+
 // endregion: The promise is kept
 
 // region: The promise is renewed

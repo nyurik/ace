@@ -1038,6 +1038,9 @@ where
         let Some(pending) = self.pending.take() else {
             return Err(ServerError::NoPendingRequest);
         };
+        // The session timer restarts when the final response goes out, not when the request
+        // came in: otherwise work longer than S3 would end the session as soon as it is answered.
+        self.session.last_rx = now;
 
         match pending.on_success {
             Some(PendingEffect::Transfer(counter)) => self.transfer = counter,
@@ -1061,6 +1064,7 @@ where
         let Some(pending) = self.pending.take() else {
             return Err(ServerError::NoPendingRequest);
         };
+        self.session.last_rx = now;
 
         self.nrc_raw_unconditional(&pending.dst, pending.sid, error.into(), now)
     }
