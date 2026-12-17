@@ -425,22 +425,31 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                 let offset = self.config.addressing_mode.pci_offset();
                 let max_data = self.config.max_frame_data_len.saturating_sub(offset);
 
-                // Max single frame payload depends on frame type and addressing mode
-                let max_sf = match self.config.max_frame_data_len {
-                    8 => self.config.addressing_mode.max_sf_payload_classic(),
-                    _ => self.config.addressing_mode.max_sf_payload_fd(),
-                }
-                .saturating_sub(offset);
+                // ISO 15765-2: a frame of up to 8 bytes has a 1-byte single frame PCI (SF_DL in the
+                // low nibble); a longer CAN FD frame needs the 2-byte escape form (SF_DL in byte 1).
+                let short_sf_max = 7usize.saturating_sub(offset);
+                let max_sf = if max_data <= 8 {
+                    short_sf_max
+                } else {
+                    max_data.saturating_sub(2)
+                };
 
                 // region: Single frame
 
                 if sent == 0 && total <= max_sf {
-                    let pci = PciFrame::SingleFrame {
-                        len: total as u8,
-                        data: &self.payload,
+                    // `total` fits in a byte: max_sf is at most 62.
+                    let header: &[u8] = if total <= short_sf_max {
+                        &[total as u8]
+                    } else {
+                        &[0x00, total as u8]
                     };
-
-                    let pci_len = pci.encode_header(out_buf)?;
+                    let pci_len = header.len();
+                    let Some(pci) = out_buf.get_mut(..pci_len) else {
+                        return Err(IsoTpError::FrameTooShort {
+                            actual: out_buf.len(),
+                        });
+                    };
+                    pci.copy_from_slice(header);
                     let end = pci_len + total;
 
                     if out_buf.len() < end {
