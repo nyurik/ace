@@ -64,6 +64,8 @@ enum SegmenterState {
     WaitingForFlowControl {
         next_sequence: u8,
         sent: usize,
+        /// WAIT flow controls received since the last first frame or ContinueToSend.
+        waits: u8,
     },
 
     Sending {
@@ -125,6 +127,8 @@ pub struct Segmenter<const ISOTP_MAX_FRAME: usize> {
     payload: heapless::Vec<u8, ISOTP_MAX_FRAME>,
     state: SegmenterState,
     timing: SegmenterTiming,
+    /// WAIT flow controls accepted in a row. `None` accepts any number.
+    max_wait_frames: Option<u8>,
 }
 
 /// Deadlines used by the `_at` methods.
@@ -157,6 +161,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
             payload: heapless::Vec::new(),
             state: SegmenterState::Idle,
             timing: SegmenterTiming::default(),
+            max_wait_frames: None,
         }
     }
 
@@ -182,6 +187,19 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
             SegmenterState::Sending { sent, st_min, .. } if sent > 0 => Some(st_min),
             _ => None,
         }
+    }
+
+    /// Limits how many WAIT flow controls in a row the receiver may send.
+    ///
+    /// A sender-side safeguard beyond ISO 15765-2, which limits WAITs on the receiver (N_WFTmax)
+    /// and protects the sender only through N_Bs: a receiver that keeps sending WAIT within N_Bs
+    /// would otherwise hold the transfer forever. The count restarts with every first
+    /// frame and every ContinueToSend. One WAIT more than `max` ends the transfer with
+    /// [`IsoTpError::WaitLimit`]; `0` refuses the first WAIT. Without this call any number of
+    /// WAITs is accepted, as before.
+    pub fn with_max_wait_frames(mut self, max: u8) -> Self {
+        self.max_wait_frames = Some(max);
+        self
     }
 
     /// Begins a new segmentation session with the given payload.
@@ -340,11 +358,12 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
     pub fn handle_flow_control(&mut self, pci_bytes: &[u8]) -> Result<(), IsoTpError> {
         let pci = PciFrame::parse(pci_bytes)?;
 
-        let (next_sequence, sent) = match &self.state {
+        let (next_sequence, sent, waits) = match &self.state {
             SegmenterState::WaitingForFlowControl {
                 next_sequence,
                 sent,
-            } => (*next_sequence, *sent),
+                waits,
+            } => (*next_sequence, *sent, *waits),
             _ => return Err(IsoTpError::UnknownFrameType(0x3)),
         };
 
@@ -363,7 +382,18 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                     };
                     Ok(())
                 }
-                FlowStatus::Wait => Ok(()),
+                FlowStatus::Wait => {
+                    if self.max_wait_frames.is_some_and(|max| waits >= max) {
+                        self.reset();
+                        return Err(IsoTpError::WaitLimit);
+                    }
+                    self.state = SegmenterState::WaitingForFlowControl {
+                        next_sequence,
+                        sent,
+                        waits: waits.saturating_add(1),
+                    };
+                    Ok(())
+                }
                 FlowStatus::Overflow => {
                     self.reset();
                     Err(IsoTpError::PayloadTooLarge)
@@ -454,6 +484,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                     self.state = SegmenterState::WaitingForFlowControl {
                         next_sequence: 1,
                         sent: data_in_ff,
+                        waits: 0,
                     };
 
                     return Ok(SegmentResult::Frame { len: end });
@@ -500,6 +531,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                     self.state = SegmenterState::WaitingForFlowControl {
                         next_sequence: new_sequence,
                         sent: new_sent,
+                        waits: 0,
                     };
                     return Ok(SegmentResult::Frame { len: end });
                 } else {

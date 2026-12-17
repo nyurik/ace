@@ -63,6 +63,11 @@ pub enum IsoTpError {
     TimeoutNBs,
     /// N_Cr: the next consecutive frame did not arrive in time.
     TimeoutNCr,
+    /// The receiver sent too many consecutive WAIT flow controls.
+    /// The limit is set by `Segmenter::with_max_wait_frames`. This is a sender-side safeguard:
+    /// ISO 15765-2 limits WAITs on the receiver (N_WFTmax) and protects the sender only through
+    /// N_Bs.
+    WaitLimit,
 }
 
 impl From<CanError> for IsoTpError {
