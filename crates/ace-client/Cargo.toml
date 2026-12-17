@@ -22,6 +22,3 @@ ace-core.workspace = true
 ace-proto.workspace = true
 ace-uds.workspace = true
 defmt = { workspace = true, optional = true }
-
-[dev-dependencies]
-ace-server.workspace = true

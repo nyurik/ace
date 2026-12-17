@@ -35,7 +35,6 @@ version = "0.7.0"
 dependencies = [
  "ace-core",
  "ace-proto",
- "ace-server",
  "ace-uds",
  "defmt",
 ]
