@@ -42,3 +42,6 @@ ace-proto.workspace = true
 ace-server.workspace = true
 ace-sim.workspace = true
 ace-uds.workspace = true
+
+[dev-dependencies]
+heapless.workspace = true

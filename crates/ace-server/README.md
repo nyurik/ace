@@ -14,7 +14,9 @@ Handles all session management, security access state, P2/S3 timing, periodic DI
 
 **`ServerHandler`** — required hooks for service handling:
 
-```rust
+```rust,ignore
+// Abridged: the `...` parameter lists stand in for each hook's real arguments, so this
+// block cannot compile. See `ace_server::handler::ServerHandler` for the exact signatures.
 pub trait ServerHandler {
     type Error: NrcError;
 
@@ -37,6 +39,8 @@ pub trait ServerHandler {
 **`SecurityProvider`** — seed generation and key validation:
 
 ```rust
+use ace_server::security_provider::SecurityError;
+
 pub trait SecurityProvider {
     fn generate_seed(&mut self, level: u8, buf: &mut [u8]) -> Result<usize, SecurityError>;
     fn validate_key(&self, level: u8, seed: &[u8], key: &[u8]) -> Result<(), SecurityError>;
@@ -46,7 +50,11 @@ pub trait SecurityProvider {
 **`ServerConfig`** — ODX-style ECU description built with a fluent builder:
 
 ```rust
-let config = ServerConfig::new(0x0001, 0x7DF)
+use ace_core::clock::Duration;
+use ace_server::config::{
+    DidConfig, SecurityLevelConfig, ServerConfig, ServiceConfig, SessionConfig,
+};
+let config: ServerConfig<4, 8, 8, 2> = ServerConfig::new(0x0001, 0x7DF)
     .with_session(SessionConfig::default_session())
     .with_session(SessionConfig::extended_session())
     .with_service(ServiceConfig::new(0x22, &[0x01, 0x02, 0x03]))
@@ -64,8 +72,22 @@ let config = ServerConfig::new(0x0001, 0x7DF)
 
 The server is driven by three methods — identical in simulation and production:
 
-```rust
-server.handle(&src_addr, &raw_uds_bytes, now)?;  // process inbound frame
-server.tick(now)?;                                 // drive timers
-server.drain_outbox(&mut out);                     // collect responses
+```rust,ignore
+use ace_core::Vec;
+use ace_core::clock::Instant;
+use ace_core::io::{InboundFrame, NodeAddress};
+use ace_server::server::UdsServer;
+
+// `config` is the `ServerConfig` built above; `Handler` implements
+// `ServerHandler` and `NoSecurity` implements `SecurityProvider`.
+let mut server: UdsServer<32, 4, 4, 8, 8, 2, 5_000, 50, 5_000, 10_000, 3, 4, 4, Handler, NoSecurity> =
+    UdsServer::new(config, Handler, NoSecurity, NodeAddress(0x0001));
+let now = Instant::ZERO;
+let raw_uds_bytes = [0x22, 0xF1, 0x90];
+let src_addr = NodeAddress(0x0E00);
+let mut out: Vec<(NodeAddress, Vec<u8, 32>), 4> = Vec::new();
+let request = InboundFrame::new(src_addr, NodeAddress(0x0001), &raw_uds_bytes);
+server.handle(&request, now).unwrap();  // process inbound frame
+server.tick(now).unwrap();              // drive timers
+server.drain_outbox(&mut out).unwrap(); // collect responses
 ```

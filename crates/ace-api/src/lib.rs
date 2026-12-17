@@ -3,6 +3,14 @@
 //! Alloc-backed by default. For no_std/embedded targets, depend on the
 //! individual `ace-*` crates directly instead of this facade.
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct WorkspaceReadmeDoctests;
+
 pub use ace_can as can;
 pub use ace_client as client;
 pub use ace_core as core;

@@ -1,5 +1,9 @@
 #![no_std]
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
 pub mod bus;
 pub mod can_bus;
 pub mod clock;

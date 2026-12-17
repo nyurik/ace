@@ -16,6 +16,7 @@ dependencies = [
  "ace-server",
  "ace-sim",
  "ace-uds",
+ "heapless",
 ]
 
 [[package]]

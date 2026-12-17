@@ -37,11 +37,11 @@ stack-overflow issues that come from oversized `const` capacity generics on
 inline storage.
 
 ```rust
-use aced::uds::UdsClient;
-use aced::doip::DoipGateway;
+use aced::client::client::UdsClient;
+use aced::gateway::gateway::DoipGateway;
 
-// aced::core, aced::macros, aced::proto, aced::can, aced::sim,
-// aced::client, aced::server, and aced::gateway are all available the same way.
+// aced::core, aced::macros, aced::proto, aced::can, aced::sim, aced::uds,
+// aced::doip, and aced::server are all available the same way.
 ```
 
 ## Why alloc-by-default here, but not in the underlying crates

@@ -13,27 +13,48 @@ UDS tester client state machine (ISO 14229-1 tester side).
 A dumb request/response pipe. Sends raw UDS frames, emits `ClientEvent`s as responses arrive. Tracks P2/P2* timeouts per pending request. Session state, security state, and retry logic are the caller's responsibility.
 
 ```rust
-let mut client = UdsClient::<1>::new(config, address);
+use ace_client::client::UdsClient;
+use ace_client::config::ClientConfig;
+use ace_client::event::ClientEvent;
+use ace_core::clock::Instant;
+use ace_core::io::NodeAddress;
 
-// Send a request
-client.request(&[0x10, 0x03], now)?;
+fn main() -> Result<(), ace_client::ClientError> {
+    let config = ClientConfig::new(0x0E00, 0x0001);
+    let address = NodeAddress(0x0E00);
+    let now = Instant::ZERO;
+    let mut client: UdsClient<1, 32, 4, 4, 2, 64> = UdsClient::new(config, address);
 
-// After ticking, drain events
-for event in client.drain_events() {
-    match event {
-        ClientEvent::PositiveResponse { sid, data } => { /* ... */ }
-        ClientEvent::NegativeResponse { sid, nrc }  => { /* ... */ }
-        ClientEvent::ResponsePending  { sid }        => { /* extended timeout active */ }
-        ClientEvent::Timeout          { sid }        => { /* no response in time */ }
-        ClientEvent::PeriodicData     { did, data }  => { /* periodic DID data */ }
-        ClientEvent::Unsolicited      { data }        => { /* unmatched frame */ }
+    // Send a request
+    client.request(&[0x10, 0x03], now)?;
+
+    // After ticking, drain events
+    for event in client.drain_events() {
+        match event {
+            ClientEvent::PositiveResponse { sid, data } => { /* ... */ }
+            ClientEvent::NegativeResponse { sid, nrc }  => { /* ... */ }
+            ClientEvent::ResponsePending  { sid }        => { /* extended timeout active */ }
+            ClientEvent::Timeout          { sid }        => { /* no response in time */ }
+            ClientEvent::PeriodicData     { did, data }  => { /* periodic DID data */ }
+            ClientEvent::Unsolicited      { data }        => { /* unmatched frame */ }
+        }
     }
+    Ok(())
 }
 ```
 
 Periodic DID subscriptions control classification of `0xF2xx` response frames:
 
 ```rust
-client.subscribe_periodic(0x90);   // DID 0xF290 low byte
-client.unsubscribe_periodic(0x90);
+use ace_client::client::UdsClient;
+use ace_client::config::ClientConfig;
+use ace_core::io::NodeAddress;
+
+fn main() -> Result<(), ace_client::ClientError> {
+    let config = ClientConfig::new(0x0E00, 0x0001);
+    let mut client: UdsClient<1, 32, 4, 4, 2, 64> = UdsClient::new(config, NodeAddress(0x0E00));
+    client.subscribe_periodic(0x90)?;  // DID 0xF290 low byte
+    client.unsubscribe_periodic(0x90);
+    Ok(())
+}
 ```

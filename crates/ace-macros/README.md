@@ -10,7 +10,10 @@
 
 Proc-macro crate. Provides `#[derive(FrameCodec)]` which generates `FrameRead` and `FrameWrite` impls for structs and enums.
 
-```rust
+```rust,ignore
+use ace_macros::FrameCodec;
+
+// `UdsError` must convert to and from `ace_core::CodecError`.
 #[derive(Clone, Debug, PartialEq, Eq, FrameCodec)]
 #[frame(error = UdsError)]
 pub struct DiagnosticSessionControlRequest {

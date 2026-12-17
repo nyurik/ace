@@ -19,7 +19,8 @@ Provides all service request and response types as structs and enums deriving `F
 use ace_uds::ext::UdsFrameExt;
 use ace_proto::uds::UdsFrame;
 
-let frame = UdsFrame::from_slice(data);
+let data = [0x22, 0xF1, 0x90];
+let frame = UdsFrame::from_slice(&data);
 let sid = frame.service_identifier();          // Option<ServiceIdentifier>
 let suppressed = frame.is_suppressed();        // bool
 let payload = frame.payload();                 // &[u8] after SID byte

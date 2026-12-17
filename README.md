@@ -104,6 +104,9 @@ ace-core = { path = "../ace-core", default-features = false }
 Proc-macro crate. Provides `#[derive(FrameCodec)]` which generates `FrameRead` and `FrameWrite` impls for structs and enums.
 
 ```rust
+use ace_macros::FrameCodec;
+use ace_uds::error::UdsError;
+
 #[derive(Clone, Debug, PartialEq, Eq, FrameCodec)]
 #[frame(error = UdsError)]
 pub struct DiagnosticSessionControlRequest {
@@ -153,7 +156,8 @@ Provides all service request and response types as structs and enums deriving `F
 use ace_uds::ext::UdsFrameExt;
 use ace_proto::uds::UdsFrame;
 
-let frame = UdsFrame::from_slice(data);
+let data = [0x22, 0xF1, 0x90];
+let frame = UdsFrame::from_slice(&data);
 let sid = frame.service_identifier();          // Option<ServiceIdentifier>
 let suppressed = frame.is_suppressed();        // bool
 let payload = frame.payload();                 // &[u8] after SID byte
@@ -169,13 +173,15 @@ DoIP typed message and session layer implementing ISO 13400-2.
 
 **Session layer** - `ActivationStateMachine` and `ConnectionState` model the per-TCP-connection routing activation lifecycle:
 
-```
+```text
 Idle → ActivationPending → Active → Deactivated
 ```
 
 `ActivationAuthProvider` is a hook trait for OEM-specific authentication on `CentralSecurity` (0xFF) activation:
 
 ```rust
+use ace_doip::session::ActivationDenialReason;
+
 pub trait ActivationAuthProvider {
     fn authenticate(
         &mut self,
@@ -188,10 +194,18 @@ pub trait ActivationAuthProvider {
 `DoipFrameExt` provides semantic accessors on `DoipFrame`:
 
 ```rust
-frame.validate_header()?;          // checks version, inverse, type, length
-frame.payload_type();              // Option<Result<PayloadType, _>>
-frame.payload_bytes();             // Option<&[u8]> - bytes after 8-byte header
-frame.payload_length_declared();   // length from header bytes 4-7
+use ace_doip::ext::DoipFrameExt;
+use ace_proto::DoipFrame;
+
+fn main() -> Result<(), ace_doip::error::DoipValidationError> {
+    let bytes = [0x02, 0xFD, 0x80, 0x01, 0x00, 0x00, 0x00, 0x04, 0x0E, 0x00, 0x00, 0x01];
+    let frame = DoipFrame::from_slice(&bytes);
+    frame.validate_header()?;          // checks version, inverse, type, length
+    frame.payload_type();              // Option<Result<PayloadType, _>>
+    frame.payload_bytes();             // Option<&[u8]> - bytes after 8-byte header
+    frame.payload_length_declared();   // length from header bytes 4-7
+    Ok(())
+}
 ```
 
 ---
@@ -203,30 +217,44 @@ ISO-TP implementation (ISO 15765-2). Provides the reassembler and segmenter used
 **Design:** addressing mode (Normal / Extended / Mixed) is a caller concern. The reassembler and segmenter operate on pure PCI bytes - callers strip/prepend the address byte at the transport boundary.
 
 ```rust
-// Segmenter - owns its payload buffer, no lifetime, no unsafe
-let mut seg = Segmenter::<4096>::new(SegmenterConfig::classic(Normal));
-seg.start(&uds_payload)?;
+use ace_can::{IsoTpAddressingMode::Normal, SegmentResult, Segmenter, SegmenterConfig};
 
-let mut out = [0u8; 8];
-loop {
-    match seg.next_frame(&mut out)? {
-        SegmentResult::Frame { len } => { /* put out[..len] on CAN bus */ }
-        SegmentResult::Complete      => break,
-        SegmentResult::WaitForFlowControl => {
-            // wait for FC from receiver then call seg.handle_flow_control(fc)
+fn main() -> Result<(), ace_can::IsoTpError> {
+    let uds_payload = [0x22, 0xF1, 0x90];
+    // Segmenter - owns its payload buffer, no lifetime, no unsafe
+    let mut seg = Segmenter::<4096>::new(SegmenterConfig::classic(Normal));
+    seg.start(&uds_payload)?;
+
+    let mut out = [0u8; 8];
+    loop {
+        match seg.next_frame(&mut out)? {
+            SegmentResult::Frame { len } => { /* put out[..len] on CAN bus */ }
+            SegmentResult::Complete      => break,
+            SegmentResult::WaitForFlowControl => {
+                // wait for FC from receiver then call seg.handle_flow_control(fc)
+            }
+            // Only returned by `next_frame_at`, which honours the receiver's STmin
+            SegmentResult::WaitForSeparation { .. } => {}
         }
     }
+    Ok(())
 }
 ```
 
 ```rust
-// Reassembler
-let mut rsm = Reassembler::<4096>::new(ReassemblerConfig::new(Normal));
-match rsm.feed(&can_frame_bytes)? {
-    ReassembleResult::Complete { len }     => { /* rsm.message(len) */ }
-    ReassembleResult::FlowControl { .. }   => { /* send FC back */ }
-    ReassembleResult::InProgress           => {}
-    ReassembleResult::SessionAborted { .. } => {}
+use ace_can::{IsoTpAddressingMode::Normal, ReassembleResult, Reassembler, ReassemblerConfig};
+
+fn main() -> Result<(), ace_can::IsoTpError> {
+    let can_frame_bytes = [0x03, 0x22, 0xF1, 0x90];
+    // Reassembler
+    let mut rsm = Reassembler::<4096>::new(ReassemblerConfig::new(Normal));
+    match rsm.feed(&can_frame_bytes)? {
+        ReassembleResult::Complete { len }     => { /* rsm.message(len) */ }
+        ReassembleResult::FlowControl { .. }   => { /* send FC back */ }
+        ReassembleResult::InProgress           => {}
+        ReassembleResult::SessionAborted { .. } => {}
+    }
+    Ok(())
 }
 ```
 
@@ -240,7 +268,9 @@ Handles all session management, security access state, P2/S3 timing, periodic DI
 
 **`ServerHandler`** - required hooks for service handling:
 
-```rust
+```rust,ignore
+// Abridged: the `...` parameter lists stand in for each hook's real arguments, so this
+// block cannot compile. See `ace_server::handler::ServerHandler` for the exact signatures.
 pub trait ServerHandler {
     type Error: NrcError;
 
@@ -263,6 +293,8 @@ pub trait ServerHandler {
 **`SecurityProvider`** - seed generation and key validation:
 
 ```rust
+use ace_server::security_provider::SecurityError;
+
 pub trait SecurityProvider {
     fn generate_seed(&mut self, level: u8, buf: &mut [u8]) -> Result<usize, SecurityError>;
     fn validate_key(&self, level: u8, seed: &[u8], key: &[u8]) -> Result<(), SecurityError>;
@@ -272,11 +304,15 @@ pub trait SecurityProvider {
 **`ServerConfig`** - ODX-style ECU description built with a fluent builder:
 
 ```rust
-let config = ServerConfig::new(physical_address: 0x0001, functional_address: 0x7DF)
+use ace_core::clock::Duration;
+use ace_server::config::{
+    DidConfig, SecurityLevelConfig, ServerConfig, ServiceConfig, SessionConfig,
+};
+let config: ServerConfig<4, 8, 8, 2> = ServerConfig::new(0x0001, 0x7DF)
     .with_session(SessionConfig::default_session())
     .with_session(SessionConfig::extended_session())
     .with_service(ServiceConfig::new(0x22, &[0x01, 0x02, 0x03]))
-    .with_service(ServiceConfig::secured(0x2E, &[0x03], security_level: 1))
+    .with_service(ServiceConfig::secured(0x2E, &[0x03], 1))
     .with_did(DidConfig::read_only(0xF190, &[0x01, 0x02, 0x03]))
     .with_did(DidConfig::read_write(0xF120, &[0x03], &[0x03]).secured(1))
     .with_security_level(SecurityLevelConfig {
@@ -290,10 +326,24 @@ let config = ServerConfig::new(physical_address: 0x0001, functional_address: 0x7
 
 The server is driven by three methods - identical in simulation and production:
 
-```rust
-server.handle(&src_addr, &raw_uds_bytes, now)?;  // process inbound frame
-server.tick(now)?;                                 // drive timers
-server.drain_outbox(&mut out);                     // collect responses
+```rust,ignore
+use ace_core::Vec;
+use ace_core::clock::Instant;
+use ace_core::io::{InboundFrame, NodeAddress};
+use ace_server::server::UdsServer;
+
+// `config` is the `ServerConfig` built above; `Handler` implements
+// `ServerHandler` and `NoSecurity` implements `SecurityProvider`.
+let mut server: UdsServer<32, 4, 4, 8, 8, 2, 5_000, 50, 5_000, 10_000, 3, 4, 4, Handler, NoSecurity> =
+    UdsServer::new(config, Handler, NoSecurity, NodeAddress(0x0001));
+let now = Instant::ZERO;
+let raw_uds_bytes = [0x22, 0xF1, 0x90];
+let src_addr = NodeAddress(0x0E00);
+let mut out: Vec<(NodeAddress, Vec<u8, 32>), 4> = Vec::new();
+let request = InboundFrame::new(src_addr, NodeAddress(0x0001), &raw_uds_bytes);
+server.handle(&request, now).unwrap();  // process inbound frame
+server.tick(now).unwrap();              // drive timers
+server.drain_outbox(&mut out).unwrap(); // collect responses
 ```
 
 ---
@@ -305,29 +355,50 @@ UDS tester client state machine (ISO 14229-1 tester side).
 A dumb request/response pipe. Sends raw UDS frames, emits `ClientEvent`s as responses arrive. Tracks P2/P2* timeouts per pending request. Session state, security state, and retry logic are the caller's responsibility.
 
 ```rust
-let mut client = UdsClient::<1>::new(config, address);
+use ace_client::client::UdsClient;
+use ace_client::config::ClientConfig;
+use ace_client::event::ClientEvent;
+use ace_core::clock::Instant;
+use ace_core::io::NodeAddress;
 
-// Send a request
-client.request(&[0x10, 0x03], now)?;
+fn main() -> Result<(), ace_client::ClientError> {
+    let config = ClientConfig::new(0x0E00, 0x0001);
+    let address = NodeAddress(0x0E00);
+    let now = Instant::ZERO;
+    let mut client: UdsClient<1, 32, 4, 4, 2, 64> = UdsClient::new(config, address);
 
-// After ticking, drain events
-for event in client.drain_events() {
-    match event {
-        ClientEvent::PositiveResponse { sid, data } => { /* ... */ }
-        ClientEvent::NegativeResponse { sid, nrc }  => { /* ... */ }
-        ClientEvent::ResponsePending  { sid }        => { /* extended timeout active */ }
-        ClientEvent::Timeout          { sid }        => { /* no response in time */ }
-        ClientEvent::PeriodicData     { did, data }  => { /* periodic DID data */ }
-        ClientEvent::Unsolicited      { data }        => { /* unmatched frame */ }
+    // Send a request
+    client.request(&[0x10, 0x03], now)?;
+
+    // After ticking, drain events
+    for event in client.drain_events() {
+        match event {
+            ClientEvent::PositiveResponse { sid, data } => { /* ... */ }
+            ClientEvent::NegativeResponse { sid, nrc }  => { /* ... */ }
+            ClientEvent::ResponsePending  { sid }        => { /* extended timeout active */ }
+            ClientEvent::Timeout          { sid }        => { /* no response in time */ }
+            ClientEvent::PeriodicData     { did, data }  => { /* periodic DID data */ }
+            ClientEvent::Unsolicited      { data }        => { /* unmatched frame */ }
+        }
     }
+    Ok(())
 }
 ```
 
 Periodic DID subscriptions control classification of `0xF2xx` response frames:
 
 ```rust
-client.subscribe_periodic(0x90);   // DID 0xF290 low byte
-client.unsubscribe_periodic(0x90);
+use ace_client::client::UdsClient;
+use ace_client::config::ClientConfig;
+use ace_core::io::NodeAddress;
+
+fn main() -> Result<(), ace_client::ClientError> {
+    let config = ClientConfig::new(0x0E00, 0x0001);
+    let mut client: UdsClient<1, 32, 4, 4, 2, 64> = UdsClient::new(config, NodeAddress(0x0E00));
+    client.subscribe_periodic(0x90)?;  // DID 0xF290 low byte
+    client.unsubscribe_periodic(0x90);
+    Ok(())
+}
 ```
 
 ---
@@ -362,28 +433,42 @@ DoIP gateway, ISO-TP bridge node, and DoIP tester.
 
 **`DoipTester<MAX_CONNECTIONS, MAX_TARGETS>`** - models a physical DoIP tester device. Owns multiple `DoipConnection`s (one per TCP connection). Each connection addresses multiple ECUs simultaneously via `target_address`. P2/P2* timeouts are learned dynamically from `DiagnosticSessionControlResponse`. Events are tagged `(ConnectionId, TargetId, DoipTesterEvent)`.
 
-```rust
-let mut tester = DoipTester::<4, 8>::new(0x0E00, NodeAddress(0x0E00));
+```rust,no_run
+use ace_core::clock::Instant;
+use ace_core::io::NodeAddress;
+use ace_gateway::tester::{DoipConnectionConfig, DoipTester, DoipTesterError};
 
-// Open a connection to a gateway
-let conn = tester.open_connection(DoipConnectionConfig::new(0x0E80))?;
+fn main() -> Result<(), DoipTesterError> {
+    let now = Instant::ZERO;
+    let mut tester: DoipTester<4, 8, 256, 4, 8, 4, 64, 4, 4, 2, 64> =
+        DoipTester::new(0x0E00, NodeAddress(0x0E00));
 
-// After TCP connects (TcpSimBus::connect or real TcpStream):
-// tester.on_tcp_event(&TcpEvent::ConnectionEstablished { .. }, now);
-// → automatically sends RoutingActivationRequest
+    // Open a connection to a gateway
+    let conn = tester.open_connection(DoipConnectionConfig::new(0x0E80))?;
 
-// Send UDS to ECU 0x0001 on that connection
-tester.request(conn, 0x0001, &[0x10, 0x03], now)?;
+    // After TCP connects (TcpSimBus::connect or real TcpStream):
+    // tester.on_tcp_event(&TcpEvent::ConnectionEstablished { .. }, now);
+    // → automatically sends RoutingActivationRequest
 
-// Drain events
-for (conn_id, target_id, event) in tester.drain_events() {
-    // ...
+    // Send UDS to ECU 0x0001 on that connection
+    tester.request(conn, 0x0001, &[0x10, 0x03], now)?;
+
+    // Drain events
+    for (conn_id, target_id, event) in tester.drain_events() {
+        // ...
+    }
+    Ok(())
 }
 ```
 
 Node profiles accumulate from UDP announcements:
 
 ```rust
+use ace_core::io::NodeAddress;
+use ace_gateway::tester::DoipTester;
+
+let tester: DoipTester<4, 8, 256, 4, 8, 4, 64, 4, 4, 2, 64> =
+    DoipTester::new(0x0E00, NodeAddress(0x0E00));
 if let Some(profile) = tester.profile(0x0E80) {
     println!("VIN: {:?}", profile.vin);
 }
@@ -392,7 +477,9 @@ if let Some(profile) = tester.profile(0x0E80) {
 **`GatewayConfig`** builder:
 
 ```rust
-let config = GatewayConfig::new(0x0E80)
+use ace_gateway::config::{CanNodeEntry, GatewayConfig};
+
+let config: GatewayConfig<4, 2, 2> = GatewayConfig::new(0x0E80)
     .with_tester(0x0E00)
     .with_node(CanNodeEntry {
         logical_address:   0x0001,
@@ -410,7 +497,8 @@ Production OS transport layer. The only `std`-required crate in the workspace.
 
 **`DoipVehicleDriver`** - wraps `DoipTester` with real `TcpStream` and `UdpSocket` transport. Background threads handle blocking I/O. The main application calls `tick()` in a loop.
 
-```rust
+```rust,ignore
+// ace-transport is unpublished and is not a dependency of `ace-api`, so this block cannot be compiled here.
 let mut driver = DoipVehicleDriver::new(VehicleDriverConfig::default());
 
 // Optional: discover gateways via UDP multicast
@@ -439,12 +527,12 @@ loop {
 Workspace-level DST property test crate. Uses `ace-sim` to run the full stack deterministically across hundreds of seeds and three fault regimes.
 
 Run all tests:
-```
+```sh
 cargo test -p ace-tests
 ```
 
 Run a specific service group:
-```
+```sh
 cargo test -p ace-tests dst::session
 cargo test -p ace-tests dst::security
 cargo test -p ace-tests dst::data
@@ -453,7 +541,7 @@ cargo test -p ace-tests dst::doip
 ```
 
 Run with output visible (shows which seed failed):
-```
+```sh
 cargo test -p ace-tests -- --nocapture --test-threads=1
 ```
 
@@ -474,12 +562,14 @@ fn p1_session_control_extended_no_faults() {
 ### Scenario 1 - UDS ECU in simulation (no transport)
 
 ```rust
-use ace_server::{ServerConfig, SessionConfig, ServiceConfig, DidConfig,
-                  SecurityLevelConfig, UdsServer, BuiltinNrc};
+use ace_core::Vec;
+use ace_core::clock::Instant;
+use ace_core::io::{InboundFrame, NodeAddress};
+use ace_server::BuiltinNrc;
+use ace_server::config::{DidConfig, ServerConfig, ServiceConfig, SessionConfig};
 use ace_server::handler::ServerHandler;
 use ace_server::security_provider::{SecurityError, SecurityProvider};
-use ace_sim::clock::{Duration, Instant};
-use ace_sim::io::NodeAddress;
+use ace_server::server::UdsServer;
 
 // 1. Define your application handler
 struct MyHandler { vin: [u8; 17] }
@@ -520,7 +610,7 @@ impl SecurityProvider for MySecurityProvider {
 }
 
 // 3. Build the server config
-let config = ServerConfig::new(0x0001, 0x7DF)
+let config: ServerConfig<4, 8, 8, 2> = ServerConfig::new(0x0001, 0x7DF)
     .with_session(SessionConfig::default_session())
     .with_session(SessionConfig::extended_session())
     .with_service(ServiceConfig::new(0x22, &[0x01, 0x02, 0x03]))
@@ -528,7 +618,7 @@ let config = ServerConfig::new(0x0001, 0x7DF)
     .with_did(DidConfig::read_only(0xF190, &[0x01, 0x02, 0x03]));
 
 // 4. Create the server
-let mut server = UdsServer::new(
+let mut server: UdsServer<32, 4, 4, 8, 8, 2, 5_000, 50, 5_000, 10_000, 3, 4, 4, _, _> = UdsServer::new(
     config,
     MyHandler { vin: *b"TESTVIN1234567890" },
     MySecurityProvider,
@@ -537,11 +627,12 @@ let mut server = UdsServer::new(
 
 // 5. Drive it with raw UDS bytes
 let now = Instant::ZERO;
-server.handle(&NodeAddress(0x0E00), &[0x22, 0xF1, 0x90], now).unwrap();
+let request = InboundFrame::new(NodeAddress(0x0E00), NodeAddress(0x0001), &[0x22, 0xF1, 0x90]);
+server.handle(&request, now).unwrap();
 server.tick(now).unwrap();
 
-let mut outbox = heapless::Vec::<_, 16>::new();
-server.drain_outbox(&mut outbox);
+let mut outbox: Vec<(NodeAddress, Vec<u8, 32>), 4> = Vec::new();
+server.drain_outbox(&mut outbox).unwrap();
 // outbox[0].1 contains [0x62, 0xF1, 0x90, ...VIN bytes...]
 ```
 
@@ -549,7 +640,8 @@ server.drain_outbox(&mut outbox);
 
 ### Scenario 2 - Full UDS round-trip in simulation
 
-```rust
+```rust,ignore
+// ace-tests is unpublished and is not a dependency of `ace-api`, so this block cannot be compiled here.
 use ace_tests::fixtures::doip::DoipDstScenario;
 
 let mut s = DoipDstScenario::baseline(0); // seed 0, no faults
@@ -569,7 +661,8 @@ let events = s.drain_events();
 
 ### Scenario 3 - Multi-ECU multi-gateway simulation
 
-```rust
+```rust,ignore
+// ace-tests is unpublished and is not a dependency of `ace-api`, so this block cannot be compiled here.
 use ace_tests::fixtures::doip::{
     DoipDstScenarioBuilder, GatewayNodeConfig, EcuNodeConfig,
 };
@@ -605,7 +698,8 @@ s.tick_n(500);
 
 ### Scenario 4 - Real vehicle connection
 
-```rust
+```rust,ignore
+// ace-transport is unpublished and is not a dependency of `ace-api`, so this block cannot be compiled here.
 use ace_transport::doip_vehicle_driver::{DoipVehicleDriver, VehicleDriverConfig};
 use ace_gateway::tester::{DoipConnectionConfig, DoipTesterEvent};
 use ace_client::event::ClientEvent;
@@ -644,7 +738,8 @@ loop {
 
 ### Scenario 5 - Running DST under fault injection
 
-```rust
+```rust,ignore
+// ace-tests is unpublished and is not a dependency of `ace-api`, so this block cannot be compiled here.
 use ace_sim::fault::FaultConfig;
 use ace_sim::tcp::TcpFaultConfig;
 use ace_sim::can_bus::CanFaultConfig;
@@ -694,7 +789,7 @@ For embedded targets use `default-features = false` on all crates except `ace-tr
 
 ## Crate dependency graph
 
-```
+```text
 ace-transport
     └── ace-gateway
             ├── ace-doip

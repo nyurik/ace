@@ -14,13 +14,15 @@ DoIP typed message and session layer implementing ISO 13400-2.
 
 **Session layer** — `ActivationStateMachine` and `ConnectionState` model the per-TCP-connection routing activation lifecycle:
 
-```
+```text
 Idle → ActivationPending → Active → Deactivated
 ```
 
 `ActivationAuthProvider` is a hook trait for OEM-specific authentication on `CentralSecurity` (0xFF) activation:
 
 ```rust
+use ace_doip::session::ActivationDenialReason;
+
 pub trait ActivationAuthProvider {
     fn authenticate(
         &mut self,
@@ -33,8 +35,16 @@ pub trait ActivationAuthProvider {
 `DoipFrameExt` provides semantic accessors on `DoipFrame`:
 
 ```rust
-frame.validate_header()?;          // checks version, inverse, type, length
-frame.payload_type();              // Option<Result<PayloadType, _>>
-frame.payload_bytes();             // Option<&[u8]> — bytes after 8-byte header
-frame.payload_length_declared();   // length from header bytes 4-7
+use ace_doip::ext::DoipFrameExt;
+use ace_proto::DoipFrame;
+
+fn main() -> Result<(), ace_doip::error::DoipValidationError> {
+    let bytes = [0x02, 0xFD, 0x80, 0x01, 0x00, 0x00, 0x00, 0x04, 0x0E, 0x00, 0x00, 0x01];
+    let frame = DoipFrame::from_slice(&bytes);
+    frame.validate_header()?;          // checks version, inverse, type, length
+    frame.payload_type();              // Option<Result<PayloadType, _>>
+    frame.payload_bytes();             // Option<&[u8]> — bytes after 8-byte header
+    frame.payload_length_declared();   // length from header bytes 4-7
+    Ok(())
+}
 ```

@@ -7,3 +7,7 @@ pub mod header;
 pub mod message;
 pub mod payload;
 pub mod session;
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
