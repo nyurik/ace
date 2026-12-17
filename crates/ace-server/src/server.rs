@@ -832,7 +832,9 @@ where
     }
 
     fn check_s3(&mut self, now: Instant) {
-        if self.session.is_default() {
+        // While a request is pending the server is busy answering it, not idle: S3 must not
+        // drop the session (and relock security) before the final response goes out.
+        if self.session.is_default() || self.pending.is_some() {
             return;
         }
         let s3 = self

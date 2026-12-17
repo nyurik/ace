@@ -334,6 +334,52 @@ fn a_second_request_while_pending_is_refused() {
 
 // endregion: One request at a time
 
+// region: S3 while pending
+
+/// S3 does not end the session while a request is still pending, however long the work takes.
+#[test]
+fn s3_does_not_end_the_session_while_pending() {
+    const EXTENDED: u8 = 0x03;
+    const S3_MS: u64 = 5_000;
+    let mut extended = SessionConfig::default_session();
+    extended.session_type = EXTENDED;
+    extended.s3_timeout = Duration::from_millis(S3_MS);
+
+    let config = ServerConfig::new(PHYSICAL, FUNCTIONAL)
+        .with_session(SessionConfig::default_session())
+        .with_session(extended)
+        .with_service(ServiceConfig::new(0x10, &[0x01, EXTENDED]))
+        .with_service(ServiceConfig::new(0x22, &[EXTENDED]))
+        .with_did(DidConfig::read_only(0xF190, &[EXTENDED]));
+    let mut s = TestServer::new(
+        config,
+        Handler {
+            still_working: true,
+        },
+        Provider,
+        NodeAddress(u32::from(PHYSICAL)),
+    );
+    for request in [&[0x10, EXTENDED][..], &[0x22, 0xF1, 0x90]] {
+        let frame = InboundFrame::new(
+            NodeAddress(TESTER),
+            NodeAddress(u32::from(PHYSICAL)),
+            request,
+        );
+        s.handle(&frame, Instant::ZERO).expect("handled");
+    }
+    assert!(s.has_pending_request());
+
+    s.tick(Instant::ZERO + Duration::from_millis(S3_MS * 2))
+        .expect("tick");
+    assert_eq!(
+        s.session_type(),
+        EXTENDED,
+        "still in the session while pending"
+    );
+}
+
+// endregion: S3 while pending
+
 // region: Precedence over both suppression rules
 
 /// `0x78` and its final response are sent on a functionally addressed request.
