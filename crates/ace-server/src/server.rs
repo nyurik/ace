@@ -755,6 +755,7 @@ where
     /// Advances internal timers - S3 watchdog and periodic DID scheduling.
     pub fn tick(&mut self, now: Instant) -> Result<(), ServerError<H::Error>> {
         self.check_s3(now);
+        self.check_security_timeout(now);
         self.refresh_pending(now)?;
         self.dispatch_periodic(now)
     }
@@ -849,6 +850,30 @@ where
             self.session.dtc_setting_on = true;
             self.security.clear_pending();
             self.transfer = None;
+        }
+    }
+
+    /// Relocks security after the configured idle time ([`ServerConfig::with_security_timeout`]).
+    fn check_security_timeout(&mut self, now: Instant) {
+        let Some(timeout) = self.config.security_timeout else {
+            return;
+        };
+        // A seed requested while locked must expire too, so an idle lock with a seed is not skipped.
+        let idle = self.session.security_level == 0 && self.security.pending_seed.is_empty();
+        if idle || self.pending.is_some() {
+            return;
+        }
+        if let Some(elapsed) = now.checked_duration_since(self.session.last_rx)
+            && elapsed > timeout
+        {
+            // A seed request restarted the timer, so a seed still unanswered now was abandoned.
+            self.session.security_level = 0;
+            self.security.clear_pending();
+            // Periodic dispatch does not recheck security, so secured subscriptions end here.
+            let config = &self.config;
+            self.periodic
+                .entries
+                .retain(|e| config.find_did(e.did).is_none_or(|d| d.security_level == 0));
         }
     }
 

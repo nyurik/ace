@@ -250,6 +250,10 @@ pub struct ServerConfig<
     pub services: Vec<ServiceConfig, MAX_SERVICES>,
     pub data_identifiers: Vec<DidConfig, MAX_DIDS>,
     pub security_levels: Vec<SecurityLevelConfig, MAX_SECURITY_LEVELS>,
+
+    /// Idle time after which an unlocked security level is locked again, in any session.
+    /// `None` (the default) relies on S3 alone. See [`Self::with_security_timeout`].
+    pub security_timeout: Option<Duration>,
 }
 
 impl<
@@ -267,6 +271,7 @@ impl<
             services: Vec::new(),
             data_identifiers: Vec::new(),
             security_levels: Vec::new(),
+            security_timeout: None,
         }
     }
 
@@ -321,6 +326,21 @@ impl<
             "more security levels configured than MAX_SECURITY_LEVELS allows"
         );
         let _ = self.security_levels.push(l);
+        self
+    }
+
+    /// Locks an unlocked security level again after `timeout` without a request.
+    ///
+    /// S3 relocks security only together with the session, and S3 does not run in the default
+    /// session, so a level unlocked in the default session otherwise stays unlocked until the
+    /// next reset. With this set, [`UdsServer::tick`](crate::server::UdsServer::tick) relocks
+    /// security after `timeout` without a request, in any session; the session itself is unchanged.
+    /// Every request restarts the timer, including a functionally addressed TesterPresent; it never
+    /// fires while a pending (`0x78`) request is outstanding. A seed that is still unanswered when
+    /// the timer runs out is discarded too, and periodic subscriptions to secured DIDs end. Off by
+    /// default.
+    pub fn with_security_timeout(mut self, timeout: Duration) -> Self {
+        self.security_timeout = Some(timeout);
         self
     }
 
