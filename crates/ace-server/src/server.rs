@@ -5,8 +5,8 @@ use ace_core::io::{InboundFrame, NodeAddress};
 use ace_core::storage::CapacityError;
 use ace_core::{AddressMode, FrameRead, Vec};
 use ace_proto::uds::UdsFrame;
+use ace_uds::automotive_diag::uds2020::UdsServiceRequest;
 use ace_uds::ext::UdsFrameExt;
-use ace_uds::message::service::UdsServiceRequest;
 use ace_uds::message::{
     ReadDtcInformationRequest, ReadMemoryByAddressRequest, RequestDownloadRequest,
     RequestUploadRequest, ResponseOnEventRequest, SecuredDataTransmissionRequest,
@@ -720,7 +720,7 @@ where
                 self.on_clear_dtc(src, &frame, now)
             }
 
-            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDTCInformation) => {
+            ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDtcInformation) => {
                 self.on_read_dtc_information(src, &frame, suppressed, now)
             }
 

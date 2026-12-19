@@ -26,12 +26,16 @@ use ace_core::clock::{Duration, Instant};
 use ace_core::io::{InboundFrame, LinkEvent, NodeAddress};
 use ace_core::storage::CapacityError;
 use ace_core::{FrameRead, FrameWrite, Vec};
+use ace_doip::automotive_diag::doip::{
+    ActivationCode, ActivationCodeByte, ActivationType, ActivationTypeByte, PayloadType,
+    ProtocolVersion,
+};
 use ace_doip::error::DoipError;
 use ace_doip::ext::DoipFrameExt;
-use ace_doip::header::{DoipHeader, PayloadType, ProtocolVersion};
+use ace_doip::header::DoipHeader;
 use ace_doip::payload::{
-    ActivationCode, ActivationType, AliveCheckResponse, EntityStatusResponse,
-    RoutingActivationRequest, RoutingActivationResponse, VehicleAnnouncementMessage,
+    AliveCheckResponse, EntityStatusResponse, RoutingActivationRequest, RoutingActivationResponse,
+    VehicleAnnouncementMessage,
 };
 use ace_proto::DoipFrame;
 use ace_proto::doip::constants::{
@@ -84,7 +88,7 @@ impl DoipNodeProfile {
         self.logical_address = Some(u16::from_be_bytes(msg.logical_address));
         self.eid = Some(msg.eid);
         self.gid = Some(msg.gid);
-        self.further_action = Some((&msg.further_action).into());
+        self.further_action = Some(u8::from(msg.further_action));
     }
 
     pub fn update_from_entity_status(&mut self, resp: &EntityStatusResponse) {
@@ -108,7 +112,7 @@ pub struct DoipConnectionConfig {
     pub gateway_address: u16,
 
     /// Activation type to use for routing activation.
-    pub activation_type: ActivationType,
+    pub activation_type: ActivationTypeByte,
 
     /// OEM-specific data for activation.
     pub oem_data: [u8; 4],
@@ -138,17 +142,17 @@ impl DoipConnectionConfig {
     pub fn new(gateway_address: u16) -> Self {
         Self {
             gateway_address,
-            activation_type: ActivationType::Default,
+            activation_type: ActivationType::Default.into(),
             oem_data: [0u8; 4],
             default_p2: Duration::from_millis(500),
             default_p2_star: Duration::from_millis(5_000),
             timing_tolerance: Duration::from_millis(50),
-            protocol_version: ProtocolVersion::Iso13400_2012,
+            protocol_version: ProtocolVersion::V2012,
             activation_timeout: Duration::from_millis(2_000),
         }
     }
 
-    pub fn with_activation_type(mut self, t: ActivationType) -> Self {
+    pub fn with_activation_type(mut self, t: ActivationTypeByte) -> Self {
         self.activation_type = t;
         self
     }
@@ -646,13 +650,13 @@ impl<
             RoutingActivationResponse::decode(&mut cursor).map_err(|_| DoipTesterError::Codec)?;
 
         match resp.activation_code {
-            ActivationCode::SuccessfullyActivated => {
+            ActivationCodeByte::Standard(ActivationCode::SuccessfullyActivated) => {
                 self.phase = DoipConnectionPhase::Active;
 
                 self.emit(TargetId(0), DoipTesterEvent::ActivationSucceeded)?;
             }
             _ => {
-                let code = resp.activation_code.into();
+                let code = u8::from(resp.activation_code);
                 self.phase = DoipConnectionPhase::Failed;
 
                 self.emit(TargetId(0), DoipTesterEvent::ActivationDenied { code })?;
@@ -752,12 +756,12 @@ impl<
     }
 
     fn inverse_version(&self) -> u8 {
-        !(self.protocol_version() as u8)
+        !u8::from(self.protocol_version())
     }
 
     fn make_header(&self, payload_type: PayloadType, payload_length: u32) -> DoipHeader {
         DoipHeader {
-            protocol_version: self.protocol_version(),
+            protocol_version: self.protocol_version().into(),
             inverse_protocol_version: self.inverse_version(),
             payload_type,
             payload_length,
@@ -767,7 +771,7 @@ impl<
     fn send_routing_activation(&mut self) -> Result<(), DoipTesterError> {
         let req = RoutingActivationRequest {
             source_address: self.tester_address.to_be_bytes(),
-            activation_type: self.config.activation_type.clone(),
+            activation_type: self.config.activation_type,
             reserved: [0u8; 4],
             reserved_for_oem: self.config.oem_data,
         };

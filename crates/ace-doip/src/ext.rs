@@ -4,9 +4,10 @@ use ace_proto::doip::constants::{
     DOIP_VERSION_OFFSET,
 };
 use ace_proto::{DoipFrame, DoipFrameMut};
+use automotive_diag::doip::{PayloadType, ProtocolVersion};
 
 use crate::error::DoipValidationError;
-use crate::header::{PayloadType, ProtocolVersion};
+use crate::header::supported_protocol_version;
 
 // region: DoipFrameExt
 
@@ -70,12 +71,13 @@ pub trait DoipFrameExt {
         }
 
         // Protocol version must be a known ISO 13400-2 value
-        let version = ProtocolVersion::try_from(b[DOIP_VERSION_OFFSET])
-            .map_err(|_| DoipValidationError::UnsupportedProtocolVersion(b[DOIP_VERSION_OFFSET]))?;
+        let version = supported_protocol_version(b[DOIP_VERSION_OFFSET]).ok_or(
+            DoipValidationError::UnsupportedProtocolVersion(b[DOIP_VERSION_OFFSET]),
+        )?;
 
         // Inverse protocol version must be the bitwise complement of the version byte
         let inverse = b[DOIP_INV_VERSION_OFFSET];
-        if inverse != !(version as u8) {
+        if inverse != !u8::from(version) {
             return Err(DoipValidationError::InvalidInverseProtocolVersion { version, inverse });
         }
 
@@ -146,7 +148,7 @@ pub trait DoipFrameMutExt: DoipFrameExt {
     fn as_bytes_mut(&mut self) -> &mut [u8];
 
     fn set_protocol_version(&mut self, version: ProtocolVersion) {
-        let v = version as u8;
+        let v = u8::from(version);
 
         if let Some(b) = self.as_bytes_mut().get_mut(DOIP_VERSION_OFFSET) {
             *b = v;
@@ -158,7 +160,7 @@ pub trait DoipFrameMutExt: DoipFrameExt {
     }
 
     fn set_payload_type(&mut self, payload_type: PayloadType) {
-        let raw = payload_type as u16;
+        let raw = payload_type.to_repr();
         let bytes = raw.to_be_bytes();
 
         if let Some(b) = self.as_bytes_mut().get_mut(DOIP_TYPE_OFFSET) {

@@ -18,11 +18,9 @@ fn main() -> std::io::Result<()> {
     // region: Optional discovery
     //
     // println!("Discovering gateways...");
-    // let discovery_config = DiscoveryConfig {
-    //     protocol_version: DiscoveryProtocolVersion::Iso13400_2012,
-    //     ..DiscoveryConfig::default()
-    // };
-    // let gateways = discover_gateways(&discovery_config)?;
+    // let discovery_config = DiscoveryConfig::default();
+    // let protocol = ProtocolVersion::V2012;
+    // let gateways = discover_gateways(&discovery_config, protocol)?;
     // for gw in &gateways {
     //     println!("  Found gateway: {}", gw);
     // }

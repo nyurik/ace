@@ -1,10 +1,10 @@
 //! DoIP framing and the `DoipMessage` decoder: negative-path tests.
 
 use ace_core::FrameRead;
+use ace_doip::automotive_diag::doip::ProtocolVersion;
 use ace_doip::codec::{DecodeOutcome, FrameLimits, decode_frame};
 use ace_doip::error::{DoipError, DoipValidationError};
 use ace_doip::ext::DoipFrameExt;
-use ace_doip::header::ProtocolVersion;
 use ace_doip::message::DoipMessage;
 use ace_proto::DoipFrame;
 
@@ -66,7 +66,7 @@ fn bad_inverse_version_is_rejected_by_both_decoders() {
     assert_eq!(
         DoipFrame::from_slice(&bad).validate_header(),
         Err(DoipValidationError::InvalidInverseProtocolVersion {
-            version: ProtocolVersion::Iso13400_2012,
+            version: ProtocolVersion::V2012.into(),
             inverse: 0x00,
         })
     );

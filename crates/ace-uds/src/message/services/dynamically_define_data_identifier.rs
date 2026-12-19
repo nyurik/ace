@@ -1,5 +1,6 @@
 use ace_core::{FrameIter, FrameRead};
 use ace_macros::{FrameCodec, FrameWrite};
+use automotive_diag::uds::DataDefinitionType;
 
 use crate::UdsError;
 use crate::message::DataIdentifier;
@@ -53,18 +54,6 @@ pub struct MemoryData<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
-pub enum DefinitionType {
-    #[frame(id = 0x01)]
-    DefineByIdentifier,
-    #[frame(id = 0x02)]
-    DefineByMemoryAddress,
-    #[frame(id = 0x03)]
-    ClearDynamicallyDefinedDataIdentifier,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
 pub struct SourceData {
     pub source_data_identifier: DataIdentifier,
     pub position_in_source_data_record: u8,
@@ -75,7 +64,7 @@ pub struct SourceData {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DynamicallyDefineDataIdentifierResponse {
-    pub definition_type: DefinitionType,
+    pub definition_type: DataDefinitionType,
     pub dynamically_defined_data_identifier: DataIdentifier,
 }
 

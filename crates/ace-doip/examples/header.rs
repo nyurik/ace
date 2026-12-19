@@ -1,9 +1,10 @@
 use ace_core::{FrameRead, FrameWrite};
-use ace_doip::header::{DoipHeader, PayloadType, ProtocolVersion};
+use ace_doip::automotive_diag::doip::{PayloadType, ProtocolVersion};
+use ace_doip::header::DoipHeader;
 
 fn main() {
     let header = DoipHeader {
-        protocol_version: ProtocolVersion::Iso13400_2012,
+        protocol_version: ProtocolVersion::V2012.into(),
         inverse_protocol_version: 0xFD,
         payload_type: PayloadType::DiagnosticMessage,
         payload_length: 4,

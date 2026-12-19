@@ -8,10 +8,10 @@
 
 use ace_core::FrameRead;
 use ace_core::clock::{Duration, Instant};
+use automotive_diag::doip::{DiagnosticNackCode, PayloadType};
 
 use crate::error::DoipError;
-use crate::header::PayloadType;
-use crate::payload::{DiagnosticNackCode, RoutingActivationRequest, RoutingActivationResponse};
+use crate::payload::{RoutingActivationRequest, RoutingActivationResponse};
 use crate::session::{ActivationAuthProvider, ActivationDenialReason, ActivationStateMachine};
 
 // endregion: Imports
@@ -170,7 +170,7 @@ impl<
     ) -> Result<(), DoipError> {
         self.last_rx = now;
 
-        match payload_type {
+        match *payload_type {
             PayloadType::RoutingActivationRequest => self.on_routing_activation(payload_data),
             PayloadType::DiagnosticMessage => self.on_diagnostic_message(payload_data),
             PayloadType::AliveCheckRequest => self.on_alive_check_request(),

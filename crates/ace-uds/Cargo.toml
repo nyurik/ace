@@ -13,7 +13,7 @@ categories = ["development-tools", "network-programming", "automotive"]
 
 [features]
 default = []
-serde = ["dep:serde"]
+serde = ["dep:serde", "automotive_diag/serde"]
 alloc = [
     "ace-core/alloc",
     "ace-proto/alloc",
@@ -22,12 +22,19 @@ alloc = [
     "defmt?/alloc",
 ]
 std = ["alloc", "ace-core/std", "ace-proto/std", "bytes?/std"]
-defmt = ["dep:defmt", "ace-core/defmt", "ace-proto/defmt", "heapless/defmt"]
+defmt = [
+    "dep:defmt",
+    "ace-core/defmt",
+    "ace-proto/defmt",
+    "automotive_diag/defmt",
+    "heapless/defmt",
+]
 
 [dependencies]
 ace-core.workspace = true
 ace-macros.workspace = true
 ace-proto.workspace = true
+automotive_diag.workspace = true
 bytes = { workspace = true, optional = true }
 defmt = { workspace = true, optional = true }
 heapless.workspace = true

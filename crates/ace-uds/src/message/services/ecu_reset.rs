@@ -1,4 +1,5 @@
 use ace_macros::FrameCodec;
+use automotive_diag::uds::ResetTypeByte;
 
 use crate::UdsError;
 
@@ -6,36 +7,13 @@ use crate::UdsError;
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct EcuResetRequest {
-    pub reset_type: ResetType,
-}
-
-#[repr(u8)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum ResetType {
-    #[frame(id_pat = "0x00 | 0x06..=0x3F | 0x7F")]
-    IsoSaeReserved(u8),
-    #[frame(id = 0x01)]
-    HardReset,
-    #[frame(id = 0x02)]
-    KeyOffOnReset,
-    #[frame(id = 0x03)]
-    SoftReset,
-    #[frame(id = 0x04)]
-    EnableRapidPowerShutDown,
-    #[frame(id = 0x05)]
-    DisableRapidPowerShutDown,
-    #[frame(id_pat = "0x40..=0x5F")]
-    VehicleManufacturerSpecific(u8),
-    #[frame(id_pat = "0x60..=0x7E")]
-    SystemSupplierSpecific(u8),
+    pub reset_type: ResetTypeByte,
 }
 
 // #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 // #[frame(error = UdsError)]
 // pub struct EcuResetResponse {
-//     pub reset_type: ResetType,
+//     pub reset_type: ResetTypeByte,
 //     pub power_down_time: Option<u8>,
 // }
 

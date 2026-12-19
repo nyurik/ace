@@ -1,4 +1,5 @@
 use ace_macros::FrameCodec;
+use automotive_diag::uds::LinkControlTypeByte;
 
 use crate::UdsError;
 
@@ -34,32 +35,14 @@ pub struct VerifyModeTransitionWithFixedParameterRequest {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct TransitionModeRequest {
-    pub link_control_type: LinkControlType,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum LinkControlType {
-    #[frame(id_pat = "0x00 | 0x04..=0x3F")]
-    IsoSaereserved(u8),
-    #[frame(id = 0x01)]
-    VerifyModeTransitionWithFixedParameter,
-    #[frame(id = 0x02)]
-    VerifyModeTransitionWithSpecificParameter,
-    #[frame(id = 0x03)]
-    TransitionMode,
-    #[frame(id_pat = "0x40..=0x5F")]
-    VehicleManufacturerSpecific(u8),
-    #[frame(id_pat = "0x60..=0x7E")]
-    SystemSupplierSpecific(u8),
+    pub link_control_type: LinkControlTypeByte,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct LinkControlResponse {
-    pub link_control_type: LinkControlType,
+    pub link_control_type: LinkControlTypeByte,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]

@@ -1,8 +1,9 @@
 use ace_core::{FrameRead, FrameWrite, Writer};
 use ace_proto::doip::constants::{DOIP_HEADER_LEN, DOIP_TYPE_OFFSET};
+use automotive_diag::doip::PayloadType;
 
 use crate::error::{DoipError, DoipValidationError};
-use crate::header::{DoipHeader, PayloadType};
+use crate::header::DoipHeader;
 use crate::payload::Payload;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -35,7 +36,7 @@ impl<'a> FrameRead<'a> for DoipMessage<'a> {
         // shortcut: the declared payload length is not checked here, because a cursor can
         // hold bytes after this message. Upgrade to a length check when this decoder reads
         // framed input; until then, framed input goes through `decode_frame`.
-        let version = header.protocol_version as u8;
+        let version = u8::from(header.protocol_version);
         if header.inverse_protocol_version != !version {
             return Err(DoipError::Validation(
                 DoipValidationError::InvalidInverseProtocolVersion {

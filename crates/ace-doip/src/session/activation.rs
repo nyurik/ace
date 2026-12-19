@@ -16,10 +16,9 @@ use ace_core::Vec;
 use ace_proto::doip::constants::{
     DOIP_ROUTING_ACTIVATION_REQ_ISO_LEN, DOIP_ROUTING_ACTIVATION_REQ_OEM_LEN,
 };
+use automotive_diag::doip::{ActivationCode, ActivationType, ActivationTypeByte};
 
-use crate::payload::{
-    ActivationCode, ActivationType, RoutingActivationRequest, RoutingActivationResponse,
-};
+use crate::payload::{RoutingActivationRequest, RoutingActivationResponse};
 
 // endregion: Imports
 
@@ -27,7 +26,7 @@ use crate::payload::{
 
 /// Reasons the gateway may deny a routing activation request.
 ///
-/// Maps directly onto ActivationCode denial values
+/// Maps directly onto [`ActivationCode`] denial values
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ActivationDenialReason {
@@ -157,7 +156,7 @@ pub enum ActivationLineState {
     /// A `RoutingActivationRequest` was received and is being processed.
     Pending {
         source_address: u16,
-        activation_type: ActivationType,
+        activation_type: ActivationTypeByte,
     },
 
     /// Routing activation succeeded - diagnostic messages permitted.
@@ -166,7 +165,7 @@ pub enum ActivationLineState {
         source_address: u16,
 
         /// Activation type that was used to activate this connection.
-        activation_type: ActivationType,
+        activation_type: ActivationTypeByte,
     },
 
     /// Routing activation was denies or the line was dropped. The connection should be closed.
@@ -210,7 +209,7 @@ pub struct ActivationStateMachine<
     registered_addresses: Vec<u16, MAX_TESTERS>,
 
     /// Supported activation types for this gateway configuration.
-    supported_types: Vec<ActivationType, MAX_ACTIVATION_TYPES>,
+    supported_types: Vec<ActivationTypeByte, MAX_ACTIVATION_TYPES>,
 
     /// OEM authentication provider - called for CentralSecurity activations.
     auth: A,
@@ -225,7 +224,7 @@ impl<const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPES: usize, A: ActivationA
     pub fn new(
         gateway_address: u16,
         registered_addresses: Vec<u16, MAX_TESTERS>,
-        supported_types: Vec<ActivationType, MAX_ACTIVATION_TYPES>,
+        supported_types: Vec<ActivationTypeByte, MAX_ACTIVATION_TYPES>,
         auth: A,
     ) -> Self {
         Self {
@@ -245,7 +244,7 @@ impl<const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPES: usize, A: ActivationA
     /// encoding the response into a DoIP frame.
     pub fn process_request(&mut self, req: &RoutingActivationRequest) -> RoutingActivationResponse {
         let source_address = u16::from_be_bytes(req.source_address);
-        let activation_type = req.activation_type.clone();
+        let activation_type = req.activation_type;
 
         if !self.registered_addresses.contains(&source_address) {
             return self.deny(source_address, ActivationDenialReason::UnknownSourceAddress);
@@ -262,7 +261,7 @@ impl<const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPES: usize, A: ActivationA
             return self.deny(source_address, ActivationDenialReason::AlreadyConnected);
         }
 
-        if activation_type == ActivationType::CentralSecurity {
+        if activation_type == ActivationTypeByte::Standard(ActivationType::CentralSecurity) {
             let mut oem_data =
                 [0u8; DOIP_ROUTING_ACTIVATION_REQ_ISO_LEN + DOIP_ROUTING_ACTIVATION_REQ_OEM_LEN];
 
@@ -284,7 +283,7 @@ impl<const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPES: usize, A: ActivationA
         RoutingActivationResponse {
             logical_address: req.source_address,
             source_address: self.gateway_address.to_be_bytes(),
-            activation_code: ActivationCode::SuccessfullyActivated,
+            activation_code: ActivationCode::SuccessfullyActivated.into(),
             reserved: [0u8; 4],
             reserved_for_oem: None,
         }
@@ -318,7 +317,7 @@ impl<const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPES: usize, A: ActivationA
         RoutingActivationResponse {
             logical_address: source_address.to_be_bytes(),
             source_address: self.gateway_address.to_be_bytes(),
-            activation_code: code,
+            activation_code: code.into(),
             reserved: [0u8; 4],
             reserved_for_oem: None,
         }

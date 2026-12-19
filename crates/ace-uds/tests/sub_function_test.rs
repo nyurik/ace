@@ -7,7 +7,7 @@
 use ace_proto::uds::UdsFrame;
 use ace_uds::ext::UdsFrameExt;
 use ace_uds::message::ServiceIdentifier;
-use ace_uds::message::service::{UdsServiceRequest, UdsServiceResponse};
+use automotive_diag::uds2020::UdsServiceRequest;
 
 #[test]
 fn periodic_and_ddid_services_carry_a_sub_function() {
@@ -23,11 +23,11 @@ fn periodic_and_ddid_services_carry_a_sub_function() {
     );
 
     assert!(
-        ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::ReadDataByPeriodicIdentifier)
+        ServiceIdentifier::UdsServiceResponse(UdsServiceRequest::ReadDataByPeriodicIdentifier)
             .has_sub_function()
     );
     assert!(
-        ServiceIdentifier::UdsServiceResponse(UdsServiceResponse::DynamicallyDefineDataIdentifier)
+        ServiceIdentifier::UdsServiceResponse(UdsServiceRequest::DynamicallyDefineDataIdentifier)
             .has_sub_function()
     );
 }

@@ -2,8 +2,7 @@
 
 use ace_can::IsoTpAddressingMode;
 use ace_core::Vec;
-use ace_doip::header::ProtocolVersion;
-use ace_doip::payload::ActivationType;
+use ace_doip::automotive_diag::doip::{ActivationType, ActivationTypeByte, ProtocolVersion};
 use ace_doip::session::ConnectionConfig;
 
 // endregion: Imports
@@ -61,7 +60,7 @@ pub struct GatewayConfig<
 
     /// Activation types this gateway supports. A request for an unsupported type is denied with
     /// `DeniedUnsupportedRoutingActivationType`
-    pub supported_activation_types: Vec<ActivationType, MAX_ACTIVATION_TYPES>,
+    pub supported_activation_types: Vec<ActivationTypeByte, MAX_ACTIVATION_TYPES>,
 
     /// ISO-TP addressing mode for CAN communication.
     pub isotp_addressing_mode: IsoTpAddressingMode,
@@ -75,11 +74,11 @@ impl<const MAX_NODES: usize, const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPE
 {
     pub fn new(logical_address: u16) -> Self {
         let mut supported = Vec::new();
-        let _ = supported.push(ActivationType::Default);
+        let _ = supported.push(ActivationType::Default.into());
 
         Self {
             logical_address,
-            protocol_version: ProtocolVersion::Iso13400_2012,
+            protocol_version: ProtocolVersion::V2012,
             nodes: Vec::new(),
             registered_testers: Vec::new(),
             supported_activation_types: supported,
@@ -112,7 +111,7 @@ impl<const MAX_NODES: usize, const MAX_TESTERS: usize, const MAX_ACTIVATION_TYPE
         self
     }
 
-    pub fn with_activation_type(mut self, activation_type: ActivationType) -> Self {
+    pub fn with_activation_type(mut self, activation_type: ActivationTypeByte) -> Self {
         // Silently ignoring this would leave the caller believing it is
         // configured. The entry is absent at runtime instead, so the assertion
         // catches the over-declaration in a debug build.

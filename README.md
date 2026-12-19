@@ -151,6 +151,7 @@ Provides all service request and response types as structs and enums deriving `F
 
 - `UdsFrameExt` - semantic accessors on `UdsFrame`: `service_identifier()`, `sub_function_value()`, `is_suppressed()`, `payload()`, `is_negative_response()`, `negative_response_code()`
 - `ServiceIdentifier` enum - all ISO 14229-1 SIDs with `has_sub_function()` helper
+- Standard UDS enums (`UdsServiceRequest`, NRCs as `NegativeResponseCode`, `UdsSessionTypeByte`, `ResetTypeByte`, ...) come from the [`automotive_diag`](https://crates.io/crates/automotive_diag) crate, re-exported as `ace_uds::automotive_diag`. `*Byte` types keep reserved and vendor-specific values as `Extended(u8)`
 
 ```rust
 use ace_uds::ext::UdsFrameExt;
@@ -502,10 +503,10 @@ Production OS transport layer. The only `std`-required crate in the workspace.
 let mut driver = DoipVehicleDriver::new(VehicleDriverConfig::default());
 
 // Optional: discover gateways via UDP multicast
-let gateways = discover_gateways(&DiscoveryConfig {
-    protocol_version: DiscoveryProtocolVersion::Iso13400_2012,
-    ..DiscoveryConfig::default()
-})?;
+let gateways = discover_gateways(
+    &DiscoveryConfig::default(),
+    ProtocolVersion::V2012,
+)?;
 
 // Connect to a gateway
 let conn = driver.connect("192.168.1.10:13400".parse()?, DoipConnectionConfig::new(0x0E80))?;

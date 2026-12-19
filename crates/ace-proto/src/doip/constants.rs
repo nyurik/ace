@@ -1,42 +1,46 @@
+use automotive_diag::doip::{PayloadType, ProtocolVersion};
+
 /// Default `DoIP` Port for UDP and TCP connections.
 pub const DOIP_PORT: usize = 13400;
 /// Default `DoIP` Port for TLS.
 pub const DOIP_TLS_PORT: usize = 3496;
 
 /// Payload Type: Generic Negative Acknowledge
-pub const DOIP_GENERIC_NACK: u16 = 0x0000;
+pub const DOIP_GENERIC_NACK: u16 = PayloadType::GenericNack.to_repr();
 /// Payload Type: Vehicle Identification Request
-pub const DOIP_VEHICLE_IDENTIFICATION_REQ: u16 = 0x0001;
+pub const DOIP_VEHICLE_IDENTIFICATION_REQ: u16 =
+    PayloadType::VehicleIdentificationRequest.to_repr();
 /// Payload Type: Vehicle Identification Request with EID
-pub const DOIP_VEHICLE_IDENTIFICATION_REQ_EID: u16 = 0x0002;
+pub const DOIP_VEHICLE_IDENTIFICATION_REQ_EID: u16 =
+    PayloadType::VehicleIdentificationRequestEid.to_repr();
 /// Payload Type: Vehicle Identification Request with VIN
-pub const DOIP_VEHICLE_IDENTIFICATION_REQ_VIN: u16 = 0x0003;
+pub const DOIP_VEHICLE_IDENTIFICATION_REQ_VIN: u16 =
+    PayloadType::VehicleIdentificationRequestVin.to_repr();
 /// Payload Type: Vehicle Announcement Message
-pub const DOIP_VEHICLE_ANNOUNCEMENT_MESSAGE: u16 = 0x0004;
+pub const DOIP_VEHICLE_ANNOUNCEMENT_MESSAGE: u16 =
+    PayloadType::VehicleAnnouncementMessage.to_repr();
 /// Payload Type: Routing Activation Request
-pub const DOIP_ROUTING_ACTIVATION_REQUEST: u16 = 0x0005;
+pub const DOIP_ROUTING_ACTIVATION_REQUEST: u16 = PayloadType::RoutingActivationRequest.to_repr();
 /// Payload Type: Routing Activation Response
-pub const DOIP_ROUTING_ACTIVATION_RESPONSE: u16 = 0x0006;
+pub const DOIP_ROUTING_ACTIVATION_RESPONSE: u16 = PayloadType::RoutingActivationResponse.to_repr();
 /// Payload Type: Alive Check Request
-pub const DOIP_ALIVE_CHECK_REQUEST: u16 = 0x0007;
+pub const DOIP_ALIVE_CHECK_REQUEST: u16 = PayloadType::AliveCheckRequest.to_repr();
 /// Payload Type: Alive Check Response
-pub const DOIP_ALIVE_CHECK_RESPONSE: u16 = 0x0008;
+pub const DOIP_ALIVE_CHECK_RESPONSE: u16 = PayloadType::AliveCheckResponse.to_repr();
 /// Payload Type: Entity Status Request
-pub const DOIP_ENTITY_STATUS_REQUEST: u16 = 0x4001;
+pub const DOIP_ENTITY_STATUS_REQUEST: u16 = PayloadType::EntityStatusRequest.to_repr();
 /// Payload Type: Entity Status Response
-pub const DOIP_ENTITY_STATUS_RESPONSE: u16 = 0x4002;
+pub const DOIP_ENTITY_STATUS_RESPONSE: u16 = PayloadType::EntityStatusResponse.to_repr();
 /// Payload Type: Power Information Request
-pub const DOIP_POWER_INFORMATION_REQUEST: u16 = 0x4003;
+pub const DOIP_POWER_INFORMATION_REQUEST: u16 = PayloadType::PowerInformationRequest.to_repr();
 /// Payload Type: Power Information Response
-pub const DOIP_POWER_INFORMATION_RESPONSE: u16 = 0x4004;
+pub const DOIP_POWER_INFORMATION_RESPONSE: u16 = PayloadType::PowerInformationResponse.to_repr();
 /// Payload Type: Diagnostic Message
-pub const DOIP_DIAGNOSTIC_MESSAGE: u16 = 0x8001;
+pub const DOIP_DIAGNOSTIC_MESSAGE: u16 = PayloadType::DiagnosticMessage.to_repr();
 /// Payload Type: Diagnostic Message Acknowledge
-pub const DOIP_DIAGNOSTIC_MESSAGE_ACK: u16 = 0x8002;
+pub const DOIP_DIAGNOSTIC_MESSAGE_ACK: u16 = PayloadType::DiagnosticMessageAck.to_repr();
 /// Payload Type: Diagnostic Message Negative Acknowledge
-pub const DOIP_DIAGNOSTIC_MESSAGE_NACK: u16 = 0x8003;
-/// Payload Type: Periodic Diagnostic Message
-pub const DOIP_PERIODIC_DIAGNOSTIC_MESSAGE: u16 = 0x8004;
+pub const DOIP_DIAGNOSTIC_MESSAGE_NACK: u16 = PayloadType::DiagnosticMessageNack.to_repr();
 
 // DoIP Header //
 /// `DoIP` Header: `DoIP` Version Offset
@@ -60,16 +64,18 @@ pub const DOIP_HEADER_LEN: usize = DOIP_LENGTH_OFFSET + DOIP_LENGTH_LEN;
 
 // DoIP Payload Version //
 /// `DoIP` Payload Version: Reserved Version
+/// Not named by `automotive_diag`, so the literal value is kept.
 pub const RESERVED_VER: u8 = 0x00;
 /// `DoIP` Payload Version: ISO-13400 2010 Version
-pub const ISO13400_2010: u8 = 0x01;
+pub const ISO13400_2010: u8 = ProtocolVersion::V2010 as u8;
 /// `DoIP` Payload Version: ISO-13400 2012 Version
-pub const ISO13400_2012: u8 = 0x02;
+pub const ISO13400_2012: u8 = ProtocolVersion::V2012 as u8;
 /// `DoIP` Payload Version: ISO-13400 2019 Version
-pub const ISO13400_2019: u8 = 0x03;
+pub const ISO13400_2019: u8 = ProtocolVersion::V2019 as u8;
 /// `DoIP` Payload Version: ISO-13400 `2019_AMD1` Version
-pub const ISO13400_2019_AMD1: u8 = 0x04;
+pub const ISO13400_2019_AMD1: u8 = ProtocolVersion::V2019amd1 as u8;
 /// `DoIP` Payload Version: Default Version
+/// Not named by `automotive_diag` 0.2, so the literal value is kept.
 pub const DEFAULT_VALUE: u8 = 0xFF;
 
 // Generic NACK //

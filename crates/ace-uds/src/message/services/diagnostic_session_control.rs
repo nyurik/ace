@@ -1,4 +1,5 @@
 use ace_macros::FrameCodec;
+use automotive_diag::uds::UdsSessionTypeByte;
 
 use crate::UdsError;
 
@@ -6,35 +7,14 @@ use crate::UdsError;
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DiagnosticSessionControlRequest {
-    pub diagnostic_session_type: DiagnosticSessionType,
-}
-
-#[repr(u8)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum DiagnosticSessionType {
-    #[frame(id_pat = "0x00 | 0x05..=0x3F | 0x7F")]
-    ISOSAEReserved(u8),
-    #[frame(id = 0x01)]
-    DefaultSession = 0x01,
-    #[frame(id = 0x02)]
-    ProgrammingSession = 0x02,
-    #[frame(id = 0x03)]
-    ExtendedDiagnosticSession = 0x03,
-    #[frame(id = 0x04)]
-    SafetySystemDiagnosticSession = 0x04,
-    #[frame(id_pat = "0x40..=0x5F")]
-    VehicleManufacturerSpecific(u8),
-    #[frame(id_pat = "0x60..=0x7E")]
-    SystemSupplierSpecific(u8),
+    pub diagnostic_session_type: UdsSessionTypeByte,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DiagnosticSessionControlResponse {
-    pub diagnostic_session_type: DiagnosticSessionType,
+    pub diagnostic_session_type: UdsSessionTypeByte,
     pub session_parameter_record: SessionParameterRecord,
 }
 

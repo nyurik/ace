@@ -1,5 +1,6 @@
 use ace_core::CodecError;
 use ace_macros::FrameCodec;
+use automotive_diag::uds::CommunicationLevelByte;
 
 use crate::{UdsError, ValidationError};
 
@@ -23,7 +24,7 @@ pub enum CommunicationControlRequest {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WithoutEnhancedAddressInformation {
-    pub control_type: ControlType,
+    pub control_type: CommunicationLevelByte,
     pub communication_type: u8,
 }
 
@@ -31,7 +32,7 @@ pub struct WithoutEnhancedAddressInformation {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct WithEnhancedAddressInformation {
-    pub control_type: ControlType,
+    pub control_type: CommunicationLevelByte,
     pub communication_type: CommunicationType,
     pub node_identification_number: NodeIdentificationNumber,
 }
@@ -45,31 +46,6 @@ pub enum NodeIdentificationNumber {
     IsoSaeReserved,
     #[frame(id_pat = "0x0001..=u16::MAX")]
     NodeIdentificationNumber(u16),
-}
-
-#[repr(u8)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum ControlType {
-    #[frame(id = 0x00)]
-    EnableRxAndTx,
-    #[frame(id = 0x01)]
-    EnableRxAndDisableTx,
-    #[frame(id = 0x02)]
-    DisableRxAndDisableTx,
-    #[frame(id = 0x03)]
-    DisableRxAndTx,
-    #[frame(id = 0x04)]
-    EnableRxAndDisableTxWithEnhancedAddressInformation,
-    #[frame(id = 0x05)]
-    EnableRxAndTxWithEnhancedAddressInformation,
-    #[frame(id_pat = "0x06..=0x3F")]
-    IsoSaeReserved(u8),
-    #[frame(id_pat = "0x40..=0x5F")]
-    VehicleManufacturerSpecific(u8),
-    #[frame(id_pat = "0x60..=0x7E")]
-    SystemSupplierSpecific(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -179,5 +155,5 @@ impl ace_core::codec::FrameWrite for CommunicationType {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct CommunicationControlResponse {
-    pub control_type: ControlType,
+    pub control_type: CommunicationLevelByte,
 }
