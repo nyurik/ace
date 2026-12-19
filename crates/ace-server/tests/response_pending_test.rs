@@ -1,9 +1,9 @@
 //! `0x78` requestCorrectlyReceivedResponsePending.
 //!
 //! Until now this NRC was declared, implemented for `BuiltinNrc`, and never once emitted: the
-//! server advertised a P2* budget in its DiagnosticSessionControl response and then had no
-//! pending state, no P2* deadline, and no way for a handler to say "accepted, not finished".
-//! The client already handled receiving it.
+//! server advertised a response-pending timeout (P2*) in its DiagnosticSessionControl response
+//! and then had no pending state, no deadline, and no way for a handler to say "accepted, not
+//! finished". The client already handled receiving it.
 //!
 //! The governing clause, from ISO 14229-1:2026:
 //!
@@ -35,8 +35,8 @@ const PHYSICAL: u16 = 0x1000;
 const FUNCTIONAL: u16 = 0x7DF;
 const TESTER: u32 = 0x0E80;
 
-/// P2* for the default session, in milliseconds.
-const P2_STAR_MS: u64 = 2_000;
+/// Response-pending timeout (P2*) for the default session, in milliseconds.
+const PENDING_TIMEOUT_MS: u64 = 2_000;
 
 /// Reports work as still in progress until told otherwise.
 struct Handler {
@@ -94,7 +94,7 @@ type TestServer = UdsServer<
     4,
     5_000,
     50,
-    P2_STAR_MS,
+    PENDING_TIMEOUT_MS,
     10_000,
     3,
     4,
@@ -104,9 +104,14 @@ type TestServer = UdsServer<
 >;
 
 fn server() -> TestServer {
-    // No builder for P2* - the field is public and the default sessions all use 5 s.
+    server_with_pending_timeout(PENDING_TIMEOUT_MS)
+}
+
+fn server_with_pending_timeout(timeout_ms: u64) -> TestServer {
+    // No builder for the response-pending timeout - the field is public and the default
+    // sessions all use 5 s.
     let mut default_session = SessionConfig::default_session();
-    default_session.p2_extended_timeout = Duration::from_millis(P2_STAR_MS);
+    default_session.p2_extended_timeout = Duration::from_millis(timeout_ms);
 
     let config = ServerConfig::new(PHYSICAL, FUNCTIONAL)
         .with_session(default_session)
@@ -282,26 +287,91 @@ fn the_final_response_restarts_s3() {
 
 // region: The promise is renewed
 
-/// P2* expiring re-sends `0x78` rather than letting the client time out on a request the
-/// server still intends to answer.
+/// The response-pending timeout expiring re-sends `0x78` rather than letting the client time
+/// out on a request the server still intends to answer.
 #[test]
-fn p2_star_expiry_re_sends_0x78() {
-    let mut s = server();
+fn pending_timeout_expiry_re_sends_0x78() {
+    // No margin: the repeat is due exactly when the timeout runs out (the margin has its own
+    // tests).
+    let mut s = server().with_response_pending_margin(Duration::ZERO);
     read_did(&mut s, PHYSICAL);
     let _ = out(&mut s);
 
     // Just before the deadline, nothing more is due.
-    s.tick(Instant::ZERO + Duration::from_millis(P2_STAR_MS - 1))
+    s.tick(Instant::ZERO + Duration::from_millis(PENDING_TIMEOUT_MS - 1))
         .expect("tick");
-    assert!(out(&mut s).is_empty(), "P2* has not expired yet");
+    assert!(out(&mut s).is_empty(), "the timeout has not expired yet");
 
-    s.tick(Instant::ZERO + Duration::from_millis(P2_STAR_MS))
+    s.tick(Instant::ZERO + Duration::from_millis(PENDING_TIMEOUT_MS))
         .expect("tick");
 
     let sent = out(&mut s);
     assert_eq!(sent.len(), 1, "the promise is renewed");
     assert_eq!(sent[0].1.as_slice(), &[0x7F, 0x22, 0x78]);
     assert!(s.has_pending_request(), "still outstanding");
+}
+
+/// Ticks at `at_us - 1` (nothing due) and at `at_us` (a repeated `0x78` is due).
+fn expect_refresh_at(s: &mut TestServer, at_us: u64) {
+    s.tick(Instant::from_micros(at_us - 1)).expect("tick");
+    assert!(
+        out(s).is_empty(),
+        "no repeat before {at_us} us (the timeout minus the margin)"
+    );
+    s.tick(Instant::from_micros(at_us)).expect("tick");
+    let sent = out(s);
+    assert_eq!(sent.len(), 1, "a repeat at {at_us} us");
+    assert_eq!(sent[0].0.0, TESTER);
+    assert_eq!(sent[0].1.as_slice(), &[0x7F, 0x22, 0x78]);
+}
+
+/// By default the repeat goes out a tenth of the response-pending timeout early (at most
+/// 500 ms), so it reaches the client before the client's timer, started when the previous
+/// `0x78` arrived, runs out. Each repeat restarts the timeout from the moment it is sent.
+#[test]
+fn the_repeat_is_sent_before_the_pending_timeout_runs_out() {
+    // (timeout, default margin) in microseconds: a tenth of the timeout, capped at 500 ms.
+    for (timeout_ms, margin_us) in [(20, 2_000), (50, 5_000), (5_000, 500_000)] {
+        let timeout_us = timeout_ms * 1_000;
+        let mut s = server_with_pending_timeout(timeout_ms);
+        read_did(&mut s, PHYSICAL);
+        let _ = out(&mut s);
+
+        let first = timeout_us - margin_us;
+        expect_refresh_at(&mut s, first);
+        expect_refresh_at(&mut s, first + timeout_us - margin_us);
+        assert!(s.has_pending_request());
+    }
+}
+
+/// A configured margin is used as given, and limited to half the response-pending timeout so a
+/// large margin cannot turn the repeat into a flood.
+#[test]
+fn a_configured_margin_is_limited_to_half_the_pending_timeout() {
+    // (timeout, configured margin, effective margin), all in milliseconds.
+    for (timeout_ms, margin_ms, effective_ms) in [(20, 5, 5), (20, 15, 10), (5_000, 1_000, 1_000)] {
+        let mut s = server_with_pending_timeout(timeout_ms)
+            .with_response_pending_margin(Duration::from_millis(margin_ms));
+        read_did(&mut s, PHYSICAL);
+        let _ = out(&mut s);
+
+        expect_refresh_at(&mut s, (timeout_ms - effective_ms) * 1_000);
+    }
+}
+
+/// Whatever the margin, a tick at or after the deadline always sends the repeat: a late tick
+/// never skips it.
+#[test]
+fn a_late_tick_still_sends_the_repeat() {
+    let mut s = server();
+    read_did(&mut s, PHYSICAL);
+    let _ = out(&mut s);
+
+    s.tick(Instant::ZERO + Duration::from_millis(PENDING_TIMEOUT_MS * 3))
+        .expect("tick");
+    let sent = out(&mut s);
+    assert_eq!(sent.len(), 1, "one repeat, not one per missed period");
+    assert_eq!(sent[0].1.as_slice(), &[0x7F, 0x22, 0x78]);
 }
 
 // endregion: The promise is renewed
