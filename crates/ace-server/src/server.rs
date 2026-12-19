@@ -627,7 +627,14 @@ where
         // own physical or functional address, so the tester never saw it. `nrc_raw` applies the
         // functional suppression rule like every other refusal; busyRepeatRequest is not one of
         // the suppressed codes, so a functional request is answered too.
+        //
+        // A TesterPresent with the suppress bit (`3E 80`) is the exception: testers keep sending it,
+        // usually functionally, to hold the session while a long request runs. It only refreshes
+        // the session timer (done above) and gets no answer, as it would without a pending request.
         if self.pending.is_some() {
+            if data == [0x3E, 0x80] {
+                return Ok(());
+            }
             let sid = data.first().copied().unwrap_or(0);
             return self.nrc_raw(src, sid, H::Error::busy_repeat_request().into(), now);
         }
