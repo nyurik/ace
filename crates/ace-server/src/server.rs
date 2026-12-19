@@ -1111,7 +1111,7 @@ where
     ) -> Result<(), ServerError<H::Error>> {
         self.pending = Some(PendingRequest {
             dst: dst.clone(),
-            sid: request_sid,
+            sid: request_sid.into(),
             deadline: now + self.pending_timeout(),
             on_success,
         });
