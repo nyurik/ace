@@ -91,8 +91,8 @@ type TestServer = UdsServer<
 fn session(session_type: u8) -> SessionConfig {
     SessionConfig {
         session_type,
-        p2_timeout: Duration::from_millis(50),
-        p2_extended_timeout: Duration::from_millis(5_000),
+        response_timeout: Duration::from_millis(50),
+        response_pending_timeout: Duration::from_millis(5_000),
         s3_timeout: Duration::from_millis(S3_MS),
     }
 }

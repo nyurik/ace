@@ -10,7 +10,7 @@
 
 UDS tester client state machine (ISO 14229-1 tester side).
 
-A dumb request/response pipe. Sends raw UDS frames, emits `ClientEvent`s as responses arrive. Tracks P2/P2* timeouts per pending request. Session state, security state, and retry logic are the caller's responsibility.
+A dumb request/response pipe. Sends raw UDS frames, emits `ClientEvent`s as responses arrive. Tracks the response (P2) and response-pending (P2*) timeouts per pending request. Session state, security state, and retry logic are the caller's responsibility.
 
 ```rust
 use ace_client::client::UdsClient;

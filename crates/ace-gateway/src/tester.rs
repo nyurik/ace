@@ -121,11 +121,11 @@ pub struct DoipConnectionConfig {
     /// OEM-specific data for activation.
     pub oem_data: [u8; 4],
 
-    /// Default P2 timeout before a DSC response is received.
-    pub default_p2: Duration,
+    /// Default response timeout (P2) before a DSC response is received.
+    pub default_response_timeout: Duration,
 
-    /// Default P2* timeout before a DSC response is received.
-    pub default_p2_star: Duration,
+    /// Default response-pending timeout (P2*) before a DSC response is received.
+    pub default_response_pending_timeout: Duration,
 
     /// Margin added to server-advertised P2/P2* timing once learned from a
     /// `DiagnosticSessionControlResponse`, before it is applied to the live
@@ -148,8 +148,8 @@ impl DoipConnectionConfig {
             gateway_address,
             activation_type: ActivationType::Default.into(),
             oem_data: [0u8; 4],
-            default_p2: Duration::from_millis(500),
-            default_p2_star: Duration::from_millis(5_000),
+            default_response_timeout: Duration::from_millis(500),
+            default_response_pending_timeout: Duration::from_millis(5_000),
             timing_tolerance: Duration::from_millis(50),
             protocol_version: ProtocolVersion::V2012,
             activation_timeout: Duration::from_millis(2_000),
@@ -221,11 +221,11 @@ pub struct TargetState<
         MAX_DATA,
     >,
 
-    /// Current P2 timeout - updated from DSC response.
-    p2: Duration,
+    /// Current response timeout (P2) - updated from DSC response.
+    response_timeout: Duration,
 
-    /// Current P2* timeout - updated from DSC response.
-    p2_star: Duration,
+    /// Current response-pending timeout (P2*) - updated from DSC response.
+    response_pending_timeout: Duration,
 
     /// Margin applied to server-advertised timing before it takes effect on
     /// `client`. See [`DoipConnectionConfig::timing_tolerance`].
@@ -244,8 +244,8 @@ impl<
     fn new(
         tester_address: u16,
         address: u16,
-        default_p2: Duration,
-        default_p2_star: Duration,
+        default_response_timeout: Duration,
+        default_response_pending_timeout: Duration,
         timing_tolerance: Duration,
     ) -> Self {
         // The client's own address is the *tester's*, and its target is the server it
@@ -253,14 +253,14 @@ impl<
         // address as the client's own identity, so a client's notion of itself was both
         // wrong and unused - nothing read it until responses had to be validated.
         let config = ClientConfig::new(tester_address, address)
-            .with_p2_timeout(default_p2)
-            .with_p2_extended_timeout(default_p2_star);
+            .with_response_timeout(default_response_timeout)
+            .with_response_pending_timeout(default_response_pending_timeout);
 
         Self {
             address,
             client: UdsClient::new(config, NodeAddress(tester_address as u32)),
-            p2: default_p2,
-            p2_star: default_p2_star,
+            response_timeout: default_response_timeout,
+            response_pending_timeout: default_response_pending_timeout,
             timing_tolerance,
         }
     }
@@ -287,11 +287,14 @@ impl<
             uds_payload.get(4).copied().unwrap_or(0),
         ]);
 
-        self.p2 = Duration::from_millis(u64::from(p2_ms));
-        self.p2_star = Duration::from_millis(u64::from(p2ext_10ms) * 10);
+        self.response_timeout = Duration::from_millis(u64::from(p2_ms));
+        self.response_pending_timeout = Duration::from_millis(u64::from(p2ext_10ms) * 10);
 
-        self.client
-            .set_timing(self.p2, self.p2_star, self.timing_tolerance);
+        self.client.set_timing(
+            self.response_timeout,
+            self.response_pending_timeout,
+            self.timing_tolerance,
+        );
     }
 }
 
@@ -407,8 +410,8 @@ impl<
             .push(TargetState::new(
                 self.tester_address,
                 target_address,
-                self.config.default_p2,
-                self.config.default_p2_star,
+                self.config.default_response_timeout,
+                self.config.default_response_pending_timeout,
                 self.config.timing_tolerance,
             ))
             .map_err(|_| DoipTesterError::TooManyTargets)

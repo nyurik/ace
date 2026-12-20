@@ -31,12 +31,12 @@ pub enum ClientEvent<const MAX_DATA: usize> {
 
     /// A `0x78` Response Pending NRC was received.
     ///
-    /// The client has switched to the P2* extended timeout and is still waiting for the final
+    /// The client has switched to the response-pending timeout (P2*) and is still waiting for the final
     /// response. This event is emitted once per `0x78` received - the caller can observe how many
     /// were received before the final response.
     ResponsePending { sid: u8 },
 
-    /// No response was received within the P2 or P2* timeout.
+    /// No response was received within the response (P2) or response-pending (P2*) timeout.
     ///
     /// The pending request has been discarded. The caller must decide whether to retry.
     Timeout { sid: u8 },

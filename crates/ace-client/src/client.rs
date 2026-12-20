@@ -22,7 +22,7 @@ use crate::pending::PendingRequest;
 /// Stateful UDS tester client state machine.
 ///
 /// Sends raw UDS request frames and emits [`ClientEvent`]s as responses arrive. The client tracks
-/// only what is necessary for the protocol exchange - P2 and P2* timeouts on pending requests.
+/// only what is necessary for the protocol exchange - response (P2) and response-pending (P2*) timeouts on pending requests.
 /// Session state, security state, and retry logic are entirely the caller's responsibility.
 ///
 /// `N` - maximum number of concurrent pending requests. Defaults to 1. UDS is strictly sequential
@@ -72,7 +72,7 @@ impl<
         }
     }
 
-    /// Update the client's P2 and P2* timeouts, e.g. after learning them
+    /// Update the client's response (P2) and response-pending (P2*) timeouts, e.g. after learning them
     /// from a `DiagnosticSessionControlResponse`.
     ///
     /// `tolerance` is added to both values before they take effect. Per
@@ -85,11 +85,19 @@ impl<
     /// Does not affect any [`PendingRequest`] already in flight - those keep
     /// the deadline they were created or extended with. Only requests sent
     /// after this call use the new timeout.
-    pub fn set_timing(&mut self, p2: Duration, p2_extended: Duration, tolerance: Duration) {
-        self.config.p2_timeout =
-            Duration::from_micros(p2.as_micros().saturating_add(tolerance.as_micros()));
-        self.config.p2_extended_timeout = Duration::from_micros(
-            p2_extended
+    pub fn set_timing(
+        &mut self,
+        response_timeout: Duration,
+        response_pending_timeout: Duration,
+        tolerance: Duration,
+    ) {
+        self.config.response_timeout = Duration::from_micros(
+            response_timeout
+                .as_micros()
+                .saturating_add(tolerance.as_micros()),
+        );
+        self.config.response_pending_timeout = Duration::from_micros(
+            response_pending_timeout
                 .as_micros()
                 .saturating_add(tolerance.as_micros()),
         );
@@ -147,7 +155,7 @@ impl<
             // 0x78 Response Pending - extend deadline, keep pending, emit event
             if nrc == NegativeResponseCode::RequestCorrectlyReceivedResponsePending.to_repr() {
                 if let Some(p) = self.pending.iter_mut().find(|p| p.sid == requested_sid) {
-                    p.extend(now, self.config.p2_extended_timeout);
+                    p.extend(now, self.config.response_pending_timeout);
 
                     let _ = self
                         .events
@@ -309,7 +317,7 @@ impl<
         // is never matched and the P2 timeout never fires, so the caller waits
         // forever on a request the library believes it sent.
         self.pending
-            .push(PendingRequest::new(sid, now, self.config.p2_timeout))
+            .push(PendingRequest::new(sid, now, self.config.response_timeout))
             .map_err(|_| ClientError::QueueFull)?;
 
         Ok(())

@@ -343,8 +343,8 @@ pub struct UdsServer<
     const MAX_DIDS: usize,
     const MAX_SECURITY_LEVELS: usize,
     const DEFAULT_S3: u64,
-    const DEFAULT_P2: u64,
-    const DEFAULT_P2_EXT: u64,
+    const DEFAULT_RESPONSE_TIMEOUT: u64,
+    const DEFAULT_RESPONSE_PENDING_TIMEOUT: u64,
     const DEFAULT_LOCKOUT: u64,
     const DEFAULT_MAX_SECURITY_ATTEMPTS: u8,
     const MAX_SEED: usize,
@@ -410,8 +410,8 @@ impl<
     const MAX_DIDS: usize,
     const MAX_SECURITY_LEVELS: usize,
     const DEFAULT_S3: u64,
-    const DEFAULT_P2: u64,
-    const DEFAULT_P2_EXT: u64,
+    const DEFAULT_RESPONSE_TIMEOUT: u64,
+    const DEFAULT_RESPONSE_PENDING_TIMEOUT: u64,
     const DEFAULT_LOCKOUT: u64,
     const DEFAULT_MAX_SECURITY_ATTEMPTS: u8,
     const MAX_SEED: usize,
@@ -427,8 +427,8 @@ impl<
         MAX_DIDS,
         MAX_SECURITY_LEVELS,
         DEFAULT_S3,
-        DEFAULT_P2,
-        DEFAULT_P2_EXT,
+        DEFAULT_RESPONSE_TIMEOUT,
+        DEFAULT_RESPONSE_PENDING_TIMEOUT,
         DEFAULT_LOCKOUT,
         DEFAULT_MAX_SECURITY_ATTEMPTS,
         MAX_SEED,
@@ -461,8 +461,8 @@ impl<
     const MAX_DIDS: usize,
     const MAX_SECURITY_LEVELS: usize,
     const DEFAULT_S3: u64,
-    const DEFAULT_P2: u64,
-    const DEFAULT_P2_EXT: u64,
+    const DEFAULT_RESPONSE_TIMEOUT: u64,
+    const DEFAULT_RESPONSE_PENDING_TIMEOUT: u64,
     const DEFAULT_LOCKOUT: u64,
     const DEFAULT_MAX_SECURITY_ATTEMPTS: u8,
     const MAX_SEED: usize,
@@ -478,8 +478,8 @@ impl<
         MAX_DIDS,
         MAX_SECURITY_LEVELS,
         DEFAULT_S3,
-        DEFAULT_P2,
-        DEFAULT_P2_EXT,
+        DEFAULT_RESPONSE_TIMEOUT,
+        DEFAULT_RESPONSE_PENDING_TIMEOUT,
         DEFAULT_LOCKOUT,
         DEFAULT_MAX_SECURITY_ATTEMPTS,
         MAX_SEED,
@@ -1083,8 +1083,8 @@ where
     fn pending_timeout(&self) -> Duration {
         self.config
             .find_session(self.session.session_type)
-            .map(|s| s.p2_extended_timeout)
-            .unwrap_or(Duration::from_millis(DEFAULT_P2_EXT))
+            .map(|s| s.response_pending_timeout)
+            .unwrap_or(Duration::from_millis(DEFAULT_RESPONSE_PENDING_TIMEOUT))
     }
 
     /// How long before the response-pending deadline a repeated `0x78` is due: the configured
@@ -1322,8 +1322,8 @@ where
             .find_session(session_type)
             .map(|s| {
                 (
-                    s.p2_timeout.as_millis(),
-                    s.p2_extended_timeout.as_millis() / 10,
+                    s.response_timeout.as_millis(),
+                    s.response_pending_timeout.as_millis() / 10,
                 )
             })
             // Both branches must be in the units the response encodes: P2 in milliseconds
@@ -1331,7 +1331,10 @@ where
             // value verbatim while the session branch divided by ten, so a server with no
             // matching session config advertised a P2* ten times longer than it honours -
             // and a client that believed it would wait ten times too long before giving up.
-            .unwrap_or((DEFAULT_P2, DEFAULT_P2_EXT / 10));
+            .unwrap_or((
+                DEFAULT_RESPONSE_TIMEOUT,
+                DEFAULT_RESPONSE_PENDING_TIMEOUT / 10,
+            ));
 
         let payload = [
             session_type,

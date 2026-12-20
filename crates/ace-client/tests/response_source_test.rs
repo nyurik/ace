@@ -53,7 +53,7 @@ fn client_uses_configured_physical_address() {
 
 /// A client with one outstanding ReadDataByIdentifier.
 fn client_awaiting_response() -> TestClient {
-    let config = ClientConfig::new(CLIENT, SERVER).with_p2_timeout(Duration::from_millis(P2));
+    let config = ClientConfig::new(CLIENT, SERVER).with_response_timeout(Duration::from_millis(P2));
     let mut client = TestClient::new(config, NodeAddress(u32::from(CLIENT)));
 
     client

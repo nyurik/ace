@@ -36,12 +36,12 @@ pub struct SessionConfig {
     /// 0x01 Default Session, 0x02 Programming Session, 0x03 ExtendedSession.
     pub session_type: u8,
 
-    /// P2 server - max time to respond before the tester times out (ms)
-    pub p2_timeout: Duration,
+    /// Max time to respond before the tester times out (ISO 14229-1 P2Server_max).
+    pub response_timeout: Duration,
 
-    /// P2* server - max time after sending 0x78 Response Pending before the final response must be
-    /// sent (ms)
-    pub p2_extended_timeout: Duration,
+    /// Max time after sending 0x78 Response Pending before the final response must be sent
+    /// (ISO 14229-1 P2*Server_max).
+    pub response_pending_timeout: Duration,
 
     /// S3 server - max time between Tester Present messages before the server drops back to
     /// Default Session (ms)
@@ -52,8 +52,8 @@ impl SessionConfig {
     pub const fn default_session() -> Self {
         Self {
             session_type: 0x01,
-            p2_timeout: Duration::from_millis(50),
-            p2_extended_timeout: Duration::from_millis(5_000),
+            response_timeout: Duration::from_millis(50),
+            response_pending_timeout: Duration::from_millis(5_000),
             s3_timeout: Duration::from_millis(5_000),
         }
     }
@@ -61,8 +61,8 @@ impl SessionConfig {
     pub const fn programming_session() -> Self {
         Self {
             session_type: 0x02,
-            p2_timeout: Duration::from_millis(50),
-            p2_extended_timeout: Duration::from_millis(5_000),
+            response_timeout: Duration::from_millis(50),
+            response_pending_timeout: Duration::from_millis(5_000),
             s3_timeout: Duration::from_millis(5_000),
         }
     }
@@ -70,8 +70,8 @@ impl SessionConfig {
     pub const fn extended_session() -> Self {
         Self {
             session_type: 0x03,
-            p2_timeout: Duration::from_millis(50),
-            p2_extended_timeout: Duration::from_millis(5_000),
+            response_timeout: Duration::from_millis(50),
+            response_pending_timeout: Duration::from_millis(5_000),
             s3_timeout: Duration::from_millis(5_000),
         }
     }

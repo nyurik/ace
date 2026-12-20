@@ -111,7 +111,7 @@ fn server_with_pending_timeout(timeout_ms: u64) -> TestServer {
     // No builder for the response-pending timeout - the field is public and the default
     // sessions all use 5 s.
     let mut default_session = SessionConfig::default_session();
-    default_session.p2_extended_timeout = Duration::from_millis(timeout_ms);
+    default_session.response_pending_timeout = Duration::from_millis(timeout_ms);
 
     let config = ServerConfig::new(PHYSICAL, FUNCTIONAL)
         .with_session(default_session)

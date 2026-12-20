@@ -4,19 +4,20 @@ use ace_core::clock::{Duration, Instant};
 
 // endregion: Imports
 
-// region: P2 State
+// region: Response Timer State
 
 /// Tracks which timeout phase a pending request is in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-pub enum P2State {
-    /// Waiting for initial response within P2 timeout.
+pub enum ResponseTimerState {
+    /// Waiting for the initial response within the response timeout (P2).
     Waiting,
-    /// An 0x78 Response Pending was received - now waiting within P2* timeout.
+    /// An 0x78 Response Pending was received - now waiting within the response-pending timeout
+    /// (P2*).
     Extended,
 }
 
-// endregion: P2 State
+// endregion: Response Timer State
 
 // region: Pending Request
 
@@ -34,16 +35,16 @@ pub struct PendingRequest {
     pub deadline: Instant,
 
     /// Current timeout phase.
-    pub p2_state: P2State,
+    pub timer_state: ResponseTimerState,
 }
 
 impl PendingRequest {
-    pub fn new(sid: u8, sent_at: Instant, p2_timeout: Duration) -> Self {
+    pub fn new(sid: u8, sent_at: Instant, response_timeout: Duration) -> Self {
         Self {
             sid,
             sent_at,
-            deadline: sent_at + p2_timeout,
-            p2_state: P2State::Waiting,
+            deadline: sent_at + response_timeout,
+            timer_state: ResponseTimerState::Waiting,
         }
     }
 
@@ -52,10 +53,10 @@ impl PendingRequest {
         now > self.deadline
     }
 
-    /// Transitions to the extended P2* timeout after receiving 0x78.
-    pub fn extend(&mut self, now: Instant, p2_extended_timeout: Duration) {
-        self.deadline = now + p2_extended_timeout;
-        self.p2_state = P2State::Extended;
+    /// Transitions to the response-pending timeout (P2*) after receiving 0x78.
+    pub fn extend(&mut self, now: Instant, response_pending_timeout: Duration) {
+        self.deadline = now + response_pending_timeout;
+        self.timer_state = ResponseTimerState::Extended;
     }
 }
 

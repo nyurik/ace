@@ -9,9 +9,10 @@
 //! 2. `on_diagnostic_message` called `target.client.handle()` twice on the
 //!    same frame - dead work that happened not to double-fire only because
 //!    `complete_pending` is idempotent-by-absence.
-//! 3. Even when observed, `update_timing_from_dsc` wrote
-//!    `TargetState::p2`/`.p2_star`, private fields nothing ever read back
-//!    into the live `UdsClient`'s `ClientConfig` - so the "learned" value
+//! 3. Even when observed, `update_timing_from_dsc` wrote the private
+//!    `TargetState::response_timeout`/`.response_pending_timeout` fields,
+//!    which nothing ever read back into the live `UdsClient`'s
+//!    `ClientConfig` - so the "learned" value
 //!    was captured and discarded.
 //! 4. The P2* wire value is in units of 10ms (ISO 14229-1); the ×10
 //!    conversion was missing, making the applied value 10x too short.
@@ -134,7 +135,7 @@ fn new_connection() -> Connection {
     let config =
         DoipConnectionConfig::new(ECU_ADDRESS).with_timing_tolerance(Duration::from_millis(0)); // verbatim, for a precise assertion
     let mut config = config;
-    config.default_p2 = Duration::from_millis(DEFAULT_P2_MS);
+    config.default_response_timeout = Duration::from_millis(DEFAULT_P2_MS);
     DoipConnection::new(TESTER_ADDRESS, config)
 }
 
