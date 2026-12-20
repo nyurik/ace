@@ -381,6 +381,8 @@ frame_codec_for_enum!(
     automotive_diag::uds::DtcSettingType,
     automotive_diag::uds2020::DtcSubFunction,
     automotive_diag::uds::FileTransferMode,
+    automotive_diag::uds::FormulaIdentifier,
+    automotive_diag::uds::LinkControlModeIdentifier,
     automotive_diag::uds::LinkControlType,
     automotive_diag::uds2020::NegativeResponseCode,
     automotive_diag::uds::ResetType,
@@ -438,15 +440,64 @@ frame_codec_for_range_enum!(u8 =>
     automotive_diag::doip::ActivationTypeByte,
     automotive_diag::uds::AuthenticationReturnParameterByte,
     automotive_diag::uds::DtcSettingTypeByte,
+    automotive_diag::uds::FormulaIdentifierByte,
+    automotive_diag::uds::FunctionalGroupIdentifierByte,
     automotive_diag::uds::LinkControlTypeByte,
     automotive_diag::uds2020::NegativeResponseCodeByte,
     automotive_diag::uds::ResetTypeByte,
     automotive_diag::uds::UdsSessionTypeByte,
 );
 
+frame_codec_for_range_enum!(u16 => automotive_diag::uds::DataIdentifierWord);
+
+/// `DtcGroup` is a 3-byte big-endian value; every value is valid.
+impl<'a> FrameRead<'a> for automotive_diag::uds::DtcGroup {
+    type Error = CodecError;
+
+    fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+        <[u8; 3]>::decode(buf).map(Self::from_be_bytes)
+    }
+}
+
+impl FrameWrite for automotive_diag::uds::DtcGroup {
+    type Error = CodecError;
+
+    fn encode<W: Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
+        self.to_be_bytes().encode(buf)
+    }
+}
+
+/// `automotive_diag` bit-flag bytes (`DtcStatusMask`, `DtcSeverityMask`): every value is valid and
+/// unknown bits are retained.
+macro_rules! frame_codec_for_byte_flags {
+    ($($ty:ty),+ $(,)?) => {$(
+        impl<'a> FrameRead<'a> for $ty {
+            type Error = CodecError;
+
+            fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
+                u8::decode(buf).map(Self::from)
+            }
+        }
+
+        impl FrameWrite for $ty {
+            type Error = CodecError;
+
+            fn encode<W: Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
+                u8::from(*self).encode(buf)
+            }
+        }
+    )+};
+}
+
+frame_codec_for_byte_flags!(
+    automotive_diag::uds::DtcSeverityMask,
+    automotive_diag::uds::DtcStatusMask,
+);
+
 #[cfg(test)]
 mod automotive_diag_tests {
     use automotive_diag::doip::{NackCode, NackCodeByte, PayloadType};
+    use automotive_diag::uds::{DataIdentifier, DataIdentifierWord};
 
     use super::*;
 
@@ -476,10 +527,28 @@ mod automotive_diag_tests {
     }
 
     #[test]
+    fn dtc_group() {
+        let v: automotive_diag::uds::DtcGroup = round_trip(&[0xFF, 0xFF, 0x33]);
+        assert_eq!(v, automotive_diag::uds::DtcGroup::EMISSIONS);
+        let v: automotive_diag::uds::DtcGroup = round_trip(&[0x12, 0x34, 0x56]);
+        assert_eq!(v.to_be_bytes(), [0x12, 0x34, 0x56]);
+        assert!(automotive_diag::uds::DtcGroup::decode(&mut &[0xFF, 0xFF][..]).is_err());
+    }
+
+    #[test]
     fn payload_type() {
         let v: PayloadType = round_trip(&[0x80, 0x01]);
         assert_eq!(v, PayloadType::DiagnosticMessage);
         assert!(PayloadType::decode(&mut &[0x80, 0x04][..]).is_err());
+    }
+
+    #[test]
+    fn data_identifier_word() {
+        let v: DataIdentifierWord = round_trip(&[0xF1, 0x90]);
+        assert_eq!(v, DataIdentifierWord::Standard(DataIdentifier::Vin));
+        let v: DataIdentifierWord = round_trip(&[0xF2, 0x05]);
+        assert_eq!(v, DataIdentifierWord::Periodic(0x05));
+        assert!(DataIdentifierWord::decode(&mut &[0xF1][..]).is_err());
     }
 
     #[test]

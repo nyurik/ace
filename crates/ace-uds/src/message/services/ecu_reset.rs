@@ -1,5 +1,5 @@
 use ace_macros::FrameCodec;
-use automotive_diag::uds::ResetTypeByte;
+use automotive_diag::uds::{ResetType, ResetTypeByte};
 
 use crate::UdsError;
 
@@ -23,15 +23,15 @@ pub struct EcuResetRequest {
 pub enum EcuResetResponse {
     #[frame(id_pat = "0x00 | 0x06..=0x3F | 0x7F")]
     IsoSaeReserved(u8),
-    #[frame(id = 0x01)]
+    #[frame(id = ResetType::HardReset)]
     HardReset,
-    #[frame(id = 0x02)]
+    #[frame(id = ResetType::KeyOffOnReset)]
     KeyOffOnReset,
-    #[frame(id = 0x03)]
+    #[frame(id = ResetType::SoftReset)]
     SoftReset,
-    #[frame(id = "0x04")]
+    #[frame(id = ResetType::EnableRapidPowerShutDown)]
     EnableRapidPowerShutDown(EnableRapidPowerShutDown),
-    #[frame(id = 0x05)]
+    #[frame(id = ResetType::DisableRapidPowerShutDown)]
     DisableRapidPowerShutDown,
     #[frame(id_pat = "0x40..=0x5F")]
     VehicleManufacturerSpecific(u8),

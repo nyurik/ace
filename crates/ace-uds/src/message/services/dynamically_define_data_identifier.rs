@@ -1,9 +1,8 @@
 use ace_core::{FrameIter, FrameRead};
 use ace_macros::{FrameCodec, FrameWrite};
-use automotive_diag::uds::DataDefinitionType;
+use automotive_diag::uds::{DataDefinitionType, DataIdentifierWord};
 
 use crate::UdsError;
-use crate::message::DataIdentifier;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -11,11 +10,11 @@ use crate::message::DataIdentifier;
 pub enum DynamicallyDefineDataIdentifierRequest<'a> {
     #[frame(id_pat = "0x00 | 0x04..=0x7F")]
     IsoSaeReserved(u8),
-    #[frame(id = 0x01)]
+    #[frame(id = DataDefinitionType::DefineByIdentifier)]
     DefineByIdentifierRequest(DefineByIdentifierRequest<'a>),
-    #[frame(id = 0x02)]
+    #[frame(id = DataDefinitionType::DefineByMemoryAddress)]
     DefineByMemoryAddressRequest(DefineByMemoryAddressRequest<'a>),
-    #[frame(id = 0x03)]
+    #[frame(id = DataDefinitionType::ClearDynamicallyDefinedDataIdentifier)]
     ClearDynamicallyDefinedDataIdentifier(ClearDynamicallyDefinedDataIdentifier),
 }
 
@@ -23,7 +22,7 @@ pub enum DynamicallyDefineDataIdentifierRequest<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DefineByIdentifierRequest<'a> {
-    pub dynamically_defined_data_identifier: DataIdentifier,
+    pub dynamically_defined_data_identifier: DataIdentifierWord,
     pub source_data: FrameIter<'a, SourceData>,
 }
 
@@ -31,7 +30,7 @@ pub struct DefineByIdentifierRequest<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct DefineByMemoryAddressRequest<'a> {
-    pub dynamically_defined_data_identifier: DataIdentifier,
+    pub dynamically_defined_data_identifier: DataIdentifierWord,
     pub address_and_length_format_identifier: u8,
     pub memory_data: FrameIter<'a, MemoryData<'a>>,
 }
@@ -40,7 +39,7 @@ pub struct DefineByMemoryAddressRequest<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ClearDynamicallyDefinedDataIdentifier {
-    pub dynamically_defined_data_identifier: DataIdentifier,
+    pub dynamically_defined_data_identifier: DataIdentifierWord,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
@@ -55,7 +54,7 @@ pub struct MemoryData<'a> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct SourceData {
-    pub source_data_identifier: DataIdentifier,
+    pub source_data_identifier: DataIdentifierWord,
     pub position_in_source_data_record: u8,
     pub memory_size: u8,
 }
@@ -65,14 +64,14 @@ pub struct SourceData {
 #[frame(error = UdsError)]
 pub struct DynamicallyDefineDataIdentifierResponse {
     pub definition_type: DataDefinitionType,
-    pub dynamically_defined_data_identifier: DataIdentifier,
+    pub dynamically_defined_data_identifier: DataIdentifierWord,
 }
 
 impl<'a> FrameRead<'a> for DefineByMemoryAddressRequest<'a> {
     type Error = UdsError;
 
     fn decode(buf: &mut &'a [u8]) -> Result<Self, Self::Error> {
-        let dynamically_defined_data_identifier = DataIdentifier::decode(buf)?;
+        let dynamically_defined_data_identifier = DataIdentifierWord::decode(buf)?;
         let address_and_length_format_identifier = u8::decode(buf)?;
 
         let memory_address_length = (address_and_length_format_identifier & 0x0F) as usize;

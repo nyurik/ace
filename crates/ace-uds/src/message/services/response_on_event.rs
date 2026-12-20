@@ -1,7 +1,8 @@
 use ace_core::{CodecError, FrameIter, FrameRead, FrameWrite};
 use ace_macros::FrameCodec;
+use automotive_diag::uds::ResponseOnEventType;
 
-use crate::{UdsError, ValidationError};
+use crate::UdsError;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -26,23 +27,23 @@ pub enum StorageState {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum EventType<'a> {
-    #[frame(id = 0x00)]
+    #[frame(id = ResponseOnEventType::StopResponseOnEvent)]
     StopResponseOnEvent(StopResponseOnEvent),
-    #[frame(id = 0x01)]
+    #[frame(id = ResponseOnEventType::OnDtcStatusChange)]
     OnDtcStatusChange(OnDtcStatusChange<'a>),
-    #[frame(id = 0x03)]
+    #[frame(id = ResponseOnEventType::OnChangeOfDataIdentifier)]
     OnChangeOfDataIdentifier(OnChangeOfDataIdentifier<'a>),
-    #[frame(id = 0x04)]
+    #[frame(id = ResponseOnEventType::ReportActivatedEvents)]
     ReportActivatedEvents(ReportActivatedEvents),
-    #[frame(id = 0x05)]
+    #[frame(id = ResponseOnEventType::StartResponseOnEvent)]
     StartResponseOnEvent(StartResponseOnEvent),
-    #[frame(id = 0x06)]
+    #[frame(id = ResponseOnEventType::ClearResponseOnEvent)]
     ClearResponseOnEvent(ClearResponseOnEvent),
-    #[frame(id = 0x07)]
+    #[frame(id = ResponseOnEventType::OnComparisonOfValues)]
     OnComparisonOfValues(OnComparisonOfValues<'a>),
-    #[frame(id = 0x08)]
+    #[frame(id = ResponseOnEventType::ReportMostRecentDtcOnStatusChange)]
     ReportMostRecentDtcOnStatusChange(ReportMostRecentDtcOnStatusChange),
-    #[frame(id = 0x09)]
+    #[frame(id = ResponseOnEventType::ReportDtcRecordInformationOnDtcStatusChange)]
     ReportDtcRecordInformationOnDtcStatusChange(ReportDtcRecordInformationOnDtcStatusChange<'a>),
     #[frame(id_pat = "0x02 | 0x0A..=0x3F")]
     IsoSaeReserved(u8),
@@ -132,27 +133,47 @@ impl<'a> ace_core::codec::FrameRead<'a> for ResponseOnEventRequest<'a> {
             }))?;
         *buf = &buf[1..];
 
-        let storage_state = match (byte & 0x40) >> 6 {
-            0x00 => StorageState::DoNotStoreEvent,
-            _ => StorageState::StoreEvent,
+        let storage_state = if byte & ResponseOnEventType::STORAGE_STATE_BIT == 0 {
+            StorageState::DoNotStoreEvent
+        } else {
+            StorageState::StoreEvent
         };
 
-        let event_type = match byte & 0x3F {
-            0x00 => EventType::StopResponseOnEvent(StopResponseOnEvent::decode(buf)?),
-            0x01 => EventType::OnDtcStatusChange(OnDtcStatusChange::decode(buf)?),
-            0x03 => EventType::OnChangeOfDataIdentifier(OnChangeOfDataIdentifier::decode(buf)?),
-            0x04 => EventType::ReportActivatedEvents(ReportActivatedEvents::decode(buf)?),
-            0x05 => EventType::StartResponseOnEvent(StartResponseOnEvent::decode(buf)?),
-            0x06 => EventType::ClearResponseOnEvent(ClearResponseOnEvent::decode(buf)?),
-            0x07 => EventType::OnComparisonOfValues(OnComparisonOfValues::decode(buf)?),
-            0x08 => EventType::ReportMostRecentDtcOnStatusChange(
-                ReportMostRecentDtcOnStatusChange::decode(buf)?,
-            ),
-            0x09 => EventType::ReportDtcRecordInformationOnDtcStatusChange(
-                ReportDtcRecordInformationOnDtcStatusChange::decode(buf)?,
-            ),
-            v @ (0x02 | 0x0A..=0x3F) => EventType::IsoSaeReserved(v),
-            val => return Err(UdsError::Validation(ValidationError::InvalidEventType(val))),
+        let raw_event_type = byte & ResponseOnEventType::EVENT_TYPE_MASK;
+        let event_type = match ResponseOnEventType::from_repr(raw_event_type) {
+            Some(ResponseOnEventType::StopResponseOnEvent) => {
+                EventType::StopResponseOnEvent(StopResponseOnEvent::decode(buf)?)
+            }
+            Some(ResponseOnEventType::OnDtcStatusChange) => {
+                EventType::OnDtcStatusChange(OnDtcStatusChange::decode(buf)?)
+            }
+            Some(ResponseOnEventType::OnChangeOfDataIdentifier) => {
+                EventType::OnChangeOfDataIdentifier(OnChangeOfDataIdentifier::decode(buf)?)
+            }
+            Some(ResponseOnEventType::ReportActivatedEvents) => {
+                EventType::ReportActivatedEvents(ReportActivatedEvents::decode(buf)?)
+            }
+            Some(ResponseOnEventType::StartResponseOnEvent) => {
+                EventType::StartResponseOnEvent(StartResponseOnEvent::decode(buf)?)
+            }
+            Some(ResponseOnEventType::ClearResponseOnEvent) => {
+                EventType::ClearResponseOnEvent(ClearResponseOnEvent::decode(buf)?)
+            }
+            Some(ResponseOnEventType::OnComparisonOfValues) => {
+                EventType::OnComparisonOfValues(OnComparisonOfValues::decode(buf)?)
+            }
+            Some(ResponseOnEventType::ReportMostRecentDtcOnStatusChange) => {
+                EventType::ReportMostRecentDtcOnStatusChange(
+                    ReportMostRecentDtcOnStatusChange::decode(buf)?,
+                )
+            }
+            Some(ResponseOnEventType::ReportDtcRecordInformationOnDtcStatusChange) => {
+                EventType::ReportDtcRecordInformationOnDtcStatusChange(
+                    ReportDtcRecordInformationOnDtcStatusChange::decode(buf)?,
+                )
+            }
+            // Not defined (0x02, 0x0A..=0x3F) or a variant added to the non-exhaustive enum.
+            _ => EventType::IsoSaeReserved(raw_event_type),
         };
 
         Ok(Self {
@@ -166,20 +187,26 @@ impl ace_core::codec::FrameWrite for ResponseOnEventRequest<'_> {
     type Error = UdsError;
     fn encode<W: ace_core::codec::Writer>(&self, buf: &mut W) -> Result<(), Self::Error> {
         let storage_bit: u8 = match self.storage_state {
-            StorageState::DoNotStoreEvent => 0x00,
-            StorageState::StoreEvent => 0x40,
+            StorageState::DoNotStoreEvent => 0,
+            StorageState::StoreEvent => ResponseOnEventType::STORAGE_STATE_BIT,
         };
 
         let event_bits: u8 = match &self.event_type {
-            EventType::StopResponseOnEvent(_) => 0x00,
-            EventType::OnDtcStatusChange(_) => 0x01,
-            EventType::OnChangeOfDataIdentifier(_) => 0x03,
-            EventType::ReportActivatedEvents(_) => 0x04,
-            EventType::StartResponseOnEvent(_) => 0x05,
-            EventType::ClearResponseOnEvent(_) => 0x06,
-            EventType::OnComparisonOfValues(_) => 0x07,
-            EventType::ReportMostRecentDtcOnStatusChange(_) => 0x08,
-            EventType::ReportDtcRecordInformationOnDtcStatusChange(_) => 0x09,
+            EventType::StopResponseOnEvent(_) => ResponseOnEventType::StopResponseOnEvent as u8,
+            EventType::OnDtcStatusChange(_) => ResponseOnEventType::OnDtcStatusChange as u8,
+            EventType::OnChangeOfDataIdentifier(_) => {
+                ResponseOnEventType::OnChangeOfDataIdentifier as u8
+            }
+            EventType::ReportActivatedEvents(_) => ResponseOnEventType::ReportActivatedEvents as u8,
+            EventType::StartResponseOnEvent(_) => ResponseOnEventType::StartResponseOnEvent as u8,
+            EventType::ClearResponseOnEvent(_) => ResponseOnEventType::ClearResponseOnEvent as u8,
+            EventType::OnComparisonOfValues(_) => ResponseOnEventType::OnComparisonOfValues as u8,
+            EventType::ReportMostRecentDtcOnStatusChange(_) => {
+                ResponseOnEventType::ReportMostRecentDtcOnStatusChange as u8
+            }
+            EventType::ReportDtcRecordInformationOnDtcStatusChange(_) => {
+                ResponseOnEventType::ReportDtcRecordInformationOnDtcStatusChange as u8
+            }
             EventType::IsoSaeReserved(v) => *v,
         };
 
@@ -223,7 +250,7 @@ impl<'a> FrameRead<'a> for ResponseOnEventResponse<'a> {
                 actual: 0,
             }))?;
 
-        if event_type == 0x04 {
+        if event_type == ResponseOnEventType::ReportActivatedEvents as u8 {
             Ok(Self::ReportActivatedEventsResponse(
                 ReportActivatedEventsResponse::decode(buf)?,
             ))
@@ -250,23 +277,23 @@ impl FrameWrite for ResponseOnEventResponse<'_> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub enum EventTypeValue {
-    #[frame(id = 0x00)]
+    #[frame(id = ResponseOnEventType::StopResponseOnEvent)]
     StopResponseOnEvent,
-    #[frame(id = 0x01)]
+    #[frame(id = ResponseOnEventType::OnDtcStatusChange)]
     OnDtcStatusChange,
-    #[frame(id = 0x03)]
+    #[frame(id = ResponseOnEventType::OnChangeOfDataIdentifier)]
     OnChangeOfDataIdentifier,
-    #[frame(id = 0x04)]
+    #[frame(id = ResponseOnEventType::ReportActivatedEvents)]
     ReportActivatedEvents,
-    #[frame(id = 0x05)]
+    #[frame(id = ResponseOnEventType::StartResponseOnEvent)]
     StartResponseOnEvent,
-    #[frame(id = 0x06)]
+    #[frame(id = ResponseOnEventType::ClearResponseOnEvent)]
     ClearResponseOnEvent,
-    #[frame(id = 0x07)]
+    #[frame(id = ResponseOnEventType::OnComparisonOfValues)]
     OnComparisonOfValues,
-    #[frame(id = 0x08)]
+    #[frame(id = ResponseOnEventType::ReportMostRecentDtcOnStatusChange)]
     ReportMostRecentDtcOnStatusChange,
-    #[frame(id = 0x09)]
+    #[frame(id = ResponseOnEventType::ReportDtcRecordInformationOnDtcStatusChange)]
     ReportDtcRecordInformationOnDtcStatusChange,
     #[frame(id_pat = "0x02 | 0x0A..=0x3F")]
     IsoSaeReserved(u8),

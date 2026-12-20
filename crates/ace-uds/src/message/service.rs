@@ -1,6 +1,6 @@
 use ace_core::codec::{FrameRead, FrameWrite, Writer};
 use ace_core::{CodecError, codec_err_str};
-use automotive_diag::uds::POSITIVE_RESPONSE_SID_OFFSET;
+use automotive_diag::uds::{NEGATIVE_RESPONSE_SID, POSITIVE_RESPONSE_SID_OFFSET};
 use automotive_diag::uds2020::UdsServiceRequest;
 
 use crate::UdsError;
@@ -59,7 +59,7 @@ impl<'a> FrameRead<'a> for ServiceIdentifier {
                     .map(Self::UdsServiceResponse)
                     .map_err(|_| unknown())
             }
-            0x7F => Ok(Self::NegativeResponse),
+            NEGATIVE_RESPONSE_SID => Ok(Self::NegativeResponse),
             0x88 => Ok(Self::ServiceRequests(byte)),
             0xBA..=0xBE => Ok(Self::SystemSupplierServiceRequests(byte)),
             0xC3 | 0xC8 => Ok(Self::ServiceRequestsPositiveResponse(byte)),
@@ -87,7 +87,7 @@ impl ServiceIdentifier {
         match self {
             ServiceIdentifier::UdsServiceRequest(cmd) => u8::from(*cmd),
             ServiceIdentifier::UdsServiceResponse(cmd) => cmd.response().to_repr(),
-            ServiceIdentifier::NegativeResponse => 0x7F,
+            ServiceIdentifier::NegativeResponse => NEGATIVE_RESPONSE_SID,
             ServiceIdentifier::NotApplicable(v)
             | ServiceIdentifier::EmissionsSpecificServiceRequest(v)
             | ServiceIdentifier::EmissionsSpecificServicePositiveResponse(v)
@@ -107,22 +107,7 @@ impl ServiceIdentifier {
     pub fn has_sub_function(&self) -> bool {
         match self {
             ServiceIdentifier::UdsServiceRequest(cmd)
-            | ServiceIdentifier::UdsServiceResponse(cmd) => matches!(
-                cmd,
-                UdsServiceRequest::DiagnosticSessionControl
-                    | UdsServiceRequest::EcuReset
-                    | UdsServiceRequest::SecurityAccess
-                    | UdsServiceRequest::CommunicationControl
-                    | UdsServiceRequest::Authentication
-                    | UdsServiceRequest::TesterPresent
-                    | UdsServiceRequest::ControlDtcSetting
-                    | UdsServiceRequest::ResponseOnEvent
-                    | UdsServiceRequest::LinkControl
-                    | UdsServiceRequest::ReadDtcInformation
-                    | UdsServiceRequest::RoutineControl
-                    | UdsServiceRequest::ReadDataByPeriodicIdentifier
-                    | UdsServiceRequest::DynamicallyDefineDataIdentifier
-            ),
+            | ServiceIdentifier::UdsServiceResponse(cmd) => cmd.has_sub_function(),
             _ => false,
         }
     }

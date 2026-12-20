@@ -1,8 +1,7 @@
 //! Services that carry a sub-function byte, and so a suppress bit, per ISO 14229-1.
 //!
-//! ReadDataByPeriodicIdentifier (0x2A) and DynamicallyDefineDataIdentifier (0x2C) carry a
-//! sub-function byte. Both must be listed in `has_sub_function`, or their suppress bit is ignored
-//! and the length check that protects the sub-function byte is skipped.
+//! DynamicallyDefineDataIdentifier (0x2C) and AccessTimingParameter (0x83) carry a sub-function
+//! byte; ReadDataByPeriodicIdentifier (0x2A) does not (its second byte is transmissionMode data).
 
 use ace_proto::uds::UdsFrame;
 use ace_uds::ext::UdsFrameExt;
@@ -10,33 +9,23 @@ use ace_uds::message::ServiceIdentifier;
 use automotive_diag::uds2020::UdsServiceRequest;
 
 #[test]
-fn periodic_and_ddid_services_carry_a_sub_function() {
-    assert!(
-        ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::ReadDataByPeriodicIdentifier)
-            .has_sub_function(),
-        "0x2A must list its sub-function"
-    );
-    assert!(
-        ServiceIdentifier::UdsServiceRequest(UdsServiceRequest::DynamicallyDefineDataIdentifier)
-            .has_sub_function(),
-        "0x2C must list its sub-function"
-    );
-
-    assert!(
-        ServiceIdentifier::UdsServiceResponse(UdsServiceRequest::ReadDataByPeriodicIdentifier)
-            .has_sub_function()
-    );
-    assert!(
-        ServiceIdentifier::UdsServiceResponse(UdsServiceRequest::DynamicallyDefineDataIdentifier)
-            .has_sub_function()
-    );
+fn sub_function_services_follow_iso_14229_1() {
+    // DynamicallyDefineDataIdentifier carries a sub-function.
+    let ddid = UdsServiceRequest::DynamicallyDefineDataIdentifier;
+    assert!(ServiceIdentifier::UdsServiceRequest(ddid).has_sub_function());
+    assert!(ServiceIdentifier::UdsServiceResponse(ddid).has_sub_function());
+    // ReadDataByPeriodicIdentifier's second byte is transmissionMode data, not a sub-function.
+    let periodic = UdsServiceRequest::ReadDataByPeriodicIdentifier;
+    assert!(!ServiceIdentifier::UdsServiceRequest(periodic).has_sub_function());
+    assert!(!ServiceIdentifier::UdsServiceResponse(periodic).has_sub_function());
 }
 
 #[test]
-fn suppress_bit_of_periodic_and_ddid_requests_is_read() {
+fn suppress_bit_of_ddid_requests_is_read() {
+    // 0x2A's second byte is transmissionMode data: no suppress bit.
     let periodic = UdsFrame::from_slice(&[0x2A, 0x81, 0x90]);
-    assert!(periodic.is_suppressed());
-    assert_eq!(periodic.sub_function_value(), Some(0x01));
+    assert!(!periodic.is_suppressed());
+    assert_eq!(periodic.sub_function_value(), None);
 
     let ddid = UdsFrame::from_slice(&[0x2C, 0x81, 0xF3, 0x00]);
     assert!(ddid.is_suppressed());
@@ -45,6 +34,7 @@ fn suppress_bit_of_periodic_and_ddid_requests_is_read() {
 
 #[test]
 fn a_sub_function_service_with_no_sub_function_byte_is_invalid() {
-    assert!(UdsFrame::from_slice(&[0x2A]).validate().is_err());
+    // 0x2A has no sub-function byte, so a bare SID is long enough.
+    assert!(UdsFrame::from_slice(&[0x2A]).validate().is_ok());
     assert!(UdsFrame::from_slice(&[0x2C]).validate().is_err());
 }

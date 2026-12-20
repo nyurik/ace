@@ -1,21 +1,21 @@
 use ace_core::{CodecError, FrameIter};
 use ace_macros::FrameCodec;
+use automotive_diag::uds::{DataIdentifierWord, FormulaIdentifierByte, ScalingExtensionByte};
 
 use crate::UdsError;
-use crate::message::DataIdentifier;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadScalingDataByIdentifierRequest<'a> {
-    pub data_identifiers: FrameIter<'a, DataIdentifier>,
+    pub data_identifiers: FrameIter<'a, DataIdentifierWord>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct ReadScalingDataByIdentifierResponse<'a> {
-    pub data_identifier: DataIdentifier,
+    pub data_identifier: DataIdentifierWord,
     pub scaling_bytes: FrameIter<'a, ScalingByte<'a>>,
 }
 
@@ -55,7 +55,7 @@ impl<'a> ace_core::codec::FrameRead<'a> for ScalingByte<'a> {
             }
             ScalingByteHighNibble::UnitFormat => {
                 let mut ext_buf = ace_core::codec::take_n(buf, length).map_err(UdsError::from)?;
-                ScalingByteExtension::UnitFormat(UnitFormat::decode(&mut ext_buf)?)
+                ScalingByteExtension::UnitFormat(ScalingExtensionByte::decode(&mut ext_buf)?)
             }
             ScalingByteHighNibble::StateAndConnectionType => {
                 let mut ext_buf = ace_core::codec::take_n(buf, length).map_err(UdsError::from)?;
@@ -159,7 +159,7 @@ pub enum ScalingByteLowNibble {
 pub enum ScalingByteExtension<'a> {
     BitMappedReportedWithoutMask(BitMappedReportedWithoutMask<'a>),
     Formula(Formula<'a>),
-    UnitFormat(UnitFormat),
+    UnitFormat(ScalingExtensionByte),
     StateAndConnectionType(StateAndConnectionType),
     None,
 }
@@ -204,229 +204,10 @@ impl ace_core::codec::FrameWrite for BitMappedReportedWithoutMask<'_> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[frame(error = UdsError)]
 pub struct Formula<'a> {
-    pub formula_identifier: FormulaIdentifier,
+    pub formula_identifier: FormulaIdentifierByte,
     pub c0_high_byte: u8,
     pub c0_low_byte: u8,
     pub remaining: &'a [u8],
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-pub enum FormulaIdentifier {
-    #[frame(id = 0x00)]
-    LinearFormula,
-    #[frame(id = 0x01)]
-    LinearScaleWithOffset,
-    #[frame(id = 0x02)]
-    ReciprocalWithScaleAndOffset,
-    #[frame(id = 0x03)]
-    ScaledReciprocal,
-    #[frame(id = 0x04)]
-    OffsetThenScale,
-    #[frame(id = 0x05)]
-    RationalFormula,
-    #[frame(id = 0x06)]
-    LinearScale,
-    #[frame(id = 0x07)]
-    Reciprocal,
-    #[frame(id = 0x08)]
-    Offset,
-    #[frame(id = 0x09)]
-    RatioScale,
-    #[frame(id_pat = "0x0A..=0x7F")]
-    IsoSaeReserved(u8),
-    #[frame(id_pat = "0x80..=0xFF")]
-    VehicleManufacturerSpecific(u8),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, FrameCodec)]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[frame(error = UdsError)]
-#[repr(u8)]
-pub enum UnitFormat {
-    #[frame(id = 0x00)]
-    NoUnit,
-    #[frame(id = 0x01)]
-    Metre,
-    #[frame(id = 0x02)]
-    Foot,
-    #[frame(id = 0x03)]
-    Inch,
-    #[frame(id = 0x04)]
-    Yard,
-    #[frame(id = 0x05)]
-    MileEnglish,
-    #[frame(id = 0x06)]
-    Gram,
-    #[frame(id = 0x07)]
-    TonMetric,
-    #[frame(id = 0x08)]
-    Second,
-    #[frame(id = 0x09)]
-    Minute,
-    #[frame(id = 0x0A)]
-    Hour,
-    #[frame(id = 0x0B)]
-    Day,
-    #[frame(id = 0x0C)]
-    Year,
-    #[frame(id = 0x0D)]
-    Ampere,
-    #[frame(id = 0x0E)]
-    Volt,
-    #[frame(id = 0x0F)]
-    Coulomb,
-    #[frame(id = 0x10)]
-    Ohm,
-    #[frame(id = 0x11)]
-    Farad,
-    #[frame(id = 0x12)]
-    Henry,
-    #[frame(id = 0x13)]
-    Siemens,
-    #[frame(id = 0x14)]
-    Weber,
-    #[frame(id = 0x15)]
-    Tesla,
-    #[frame(id = 0x16)]
-    Kelvin,
-    #[frame(id = 0x17)]
-    Celcius,
-    #[frame(id = 0x18)]
-    Fahrenheit,
-    #[frame(id = 0x19)]
-    Candela,
-    #[frame(id = 0x1A)]
-    Radian,
-    #[frame(id = 0x1B)]
-    Degree,
-    #[frame(id = 0x1C)]
-    Hertz,
-    #[frame(id = 0x1D)]
-    Joule,
-    #[frame(id = 0x1E)]
-    Newton,
-    #[frame(id = 0x1F)]
-    Kilopond,
-    #[frame(id = 0x20)]
-    PoundForce,
-    #[frame(id = 0x21)]
-    Watt,
-    #[frame(id = 0x22)]
-    HorsePowerMetric,
-    #[frame(id = 0x23)]
-    HorsePowerUkUs,
-    #[frame(id = 0x24)]
-    Pascal,
-    #[frame(id = 0x25)]
-    Bar,
-    #[frame(id = 0x26)]
-    Atmosphere,
-    #[frame(id = 0x27)]
-    PoundForcePerSquareInch,
-    #[frame(id = 0x28)]
-    Becquerel,
-    #[frame(id = 0x29)]
-    Lumen,
-    #[frame(id = 0x2A)]
-    Lux,
-    #[frame(id = 0x2B)]
-    Litre,
-    #[frame(id = 0x2C)]
-    GallonBritish,
-    #[frame(id = 0x2D)]
-    GallonUsLiq,
-    #[frame(id = 0x2E)]
-    CubicInch,
-    #[frame(id = 0x2F)]
-    MeterPerSecond,
-    #[frame(id = 0x30)]
-    KilometerPerHour,
-    #[frame(id = 0x31)]
-    MilePerHour,
-    #[frame(id = 0x32)]
-    RevolutionsPerSecond,
-    #[frame(id = 0x33)]
-    RevolutionsPerMinute,
-    #[frame(id = 0x34)]
-    Counts,
-    #[frame(id = 0x35)]
-    Percent,
-    #[frame(id = 0x36)]
-    MilligramPerStroke,
-    #[frame(id = 0x37)]
-    MeterPerSquareSecond,
-    #[frame(id = 0x38)]
-    NewtonMeter,
-    #[frame(id = 0x39)]
-    LitrePerMinute,
-    #[frame(id = 0x3A)]
-    WattPerSquareMeter,
-    #[frame(id = 0x3B)]
-    BarPerSecond,
-    #[frame(id = 0x3C)]
-    RadiansPerSecond,
-    #[frame(id = 0x3D)]
-    RadiansPerSquareSecond,
-    #[frame(id = 0x3E)]
-    KilogramPerSquareMeter,
-    #[frame(id = 0x3F)]
-    Reserved,
-    #[frame(id = 0x40)]
-    Exa,
-    #[frame(id = 0x41)]
-    Peta,
-    #[frame(id = 0x42)]
-    Tera,
-    #[frame(id = 0x43)]
-    Giga,
-    #[frame(id = 0x44)]
-    Mega,
-    #[frame(id = 0x45)]
-    Kilo,
-    #[frame(id = 0x46)]
-    Hecto,
-    #[frame(id = 0x47)]
-    Deca,
-    #[frame(id = 0x48)]
-    Deci,
-    #[frame(id = 0x49)]
-    Centi,
-    #[frame(id = 0x4A)]
-    Milli,
-    #[frame(id = 0x4B)]
-    Micro,
-    #[frame(id = 0x4C)]
-    Nano,
-    #[frame(id = 0x4D)]
-    Pico,
-    #[frame(id = 0x4E)]
-    Femto,
-    #[frame(id = 0x4F)]
-    Atto,
-    #[frame(id = 0x50)]
-    YearMonthDay,
-    #[frame(id = 0x51)]
-    DayMonthYear,
-    #[frame(id = 0x52)]
-    MonthDayYear,
-    #[frame(id = 0x53)]
-    Week,
-    #[frame(id = 0x54)]
-    UtcHourMinuteSecond,
-    #[frame(id = 0x55)]
-    HourMinuteSecond,
-    #[frame(id = 0x56)]
-    SecondMinuteHourDayMonthYear,
-    #[frame(id = 0x57)]
-    SecondMinuteHourDayMonthYearLocalMinuteOffsetLocalHourOffset,
-    #[frame(id = 0x58)]
-    SecondMinuteHourMonthDayYear,
-    #[frame(id = 0x59)]
-    SecondMinuteHourMonthDayYearLocalMinuteOffsetLocalHourOffset,
-    #[frame(id_pat = "0x5A..=0xFF")]
-    IsoSaeReserved(u8),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
