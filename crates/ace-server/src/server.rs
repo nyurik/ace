@@ -1973,11 +1973,12 @@ where
 
     /// ReadDTCInformation (0x19).
     ///
-    /// The request is decoded with the typed codec, which makes the server, not each
-    /// application, answer the two protocol errors: a reserved report type is
-    /// `subFunctionNotSupported` (0x12), and a request whose length does not fit its report
-    /// type is `incorrectMessageLengthOrInvalidFormat` (0x13). The report itself comes from the
-    /// handler.
+    /// Checked in the ISO 14229-1 order: a request without a sub-function byte is
+    /// `incorrectMessageLengthOrInvalidFormat` (0x13); a report type the handler does not
+    /// support (`supports_dtc_report_type`) or the codec does not decode is
+    /// `subFunctionNotSupported` (0x12); and a request whose length does not fit its report type
+    /// is 0x13. The typed codec makes the server, not each application, answer these errors.
+    /// The report itself comes from the handler.
     fn on_read_dtc_information(
         &mut self,
         src: &NodeAddress,
@@ -1998,6 +1999,16 @@ where
         // The suppress bit is part of the sub-function byte on the wire but not part of the
         // report type the codec decodes.
         let sub_function = first & SUB_FUNCTION_VALUE_MASK;
+        // ISO 14229-1: the sub-function is checked after the minimum length, but before the
+        // length that its report type needs.
+        if !self.handler.supports_dtc_report_type(sub_function) {
+            return self.nrc(
+                src,
+                UdsServiceRequest::ReadDtcInformation,
+                H::Error::sub_function_not_supported(),
+                now,
+            );
+        }
         let mut masked: Vec<u8, MAX_FRAME> = Vec::new();
         if masked.push(sub_function).is_err() || masked.extend_from_slice(&payload[1..]).is_err() {
             return self.nrc(
