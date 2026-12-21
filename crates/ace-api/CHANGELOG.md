@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3](https://github.com/oxibus/ace/compare/ace-api-v0.6.2...ace-api-v0.6.3) - 2026-12-21
+
+### Other
+
+- compile the README examples as doctests ([#37](https://github.com/oxibus/ace/pull/37))
+
 ## [0.6.2](https://github.com/oxibus/ace/compare/ace-api-v0.6.1...ace-api-v0.6.2) - 2026-12-15
 
 ### Added

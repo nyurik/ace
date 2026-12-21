@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/oxibus/ace/compare/ace-server-v0.7.0...ace-server-v0.8.0) - 2026-12-21
+
+### Added
+
+- [**breaking**] use automotive_diag DIDs, DTC groups, unit formats ([#42](https://github.com/oxibus/ace/pull/42))
+- [**breaking**] use automotive_diag for UDS and DoIP definitions ([#25](https://github.com/oxibus/ace/pull/25))
+- *(server)* configurable default session ([#34](https://github.com/oxibus/ace/pull/34))
+- *(server)* add UdsServer::handler and handler_mut ([#46](https://github.com/oxibus/ace/pull/46))
+
+### Fixed
+
+- *(server)* ask the handler whether a DTC report type is supported before checking the length ([#45](https://github.com/oxibus/ace/pull/45))
+- *(server)* convert the pending request SID to u8 ([#50](https://github.com/oxibus/ace/pull/50))
+- *(server)* repeat 0x78 before the response-pending timeout runs out ([#35](https://github.com/oxibus/ace/pull/35))
+- *(server)* accept suppressed TesterPresent while request is pending ([#32](https://github.com/oxibus/ace/pull/32))
+
+### Other
+
+- update automotive_diag to 0.6 ([#52](https://github.com/oxibus/ace/pull/52))
+- [**breaking**] rename P2/P2* timing API to response_timeout / response_pending_timeout ([#51](https://github.com/oxibus/ace/pull/51))
+- use automotive_diag constants in server, client and gateway ([#43](https://github.com/oxibus/ace/pull/43))
+- compile the README examples as doctests ([#37](https://github.com/oxibus/ace/pull/37))
+
 ## [0.7.0](https://github.com/oxibus/ace/compare/ace-server-v0.6.1...ace-server-v0.7.0) - 2026-12-15
 
 ### Added

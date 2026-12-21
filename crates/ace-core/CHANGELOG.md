@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/oxibus/ace/compare/ace-core-v0.7.0...ace-core-v0.8.0) - 2026-12-21
+
+### Added
+
+- [**breaking**] use automotive_diag DIDs, DTC groups, unit formats ([#42](https://github.com/oxibus/ace/pull/42))
+- [**breaking**] use automotive_diag for UDS and DoIP definitions ([#25](https://github.com/oxibus/ace/pull/25))
+
+### Other
+
+- update automotive_diag to 0.6 ([#52](https://github.com/oxibus/ace/pull/52))
+- compile the README examples as doctests ([#37](https://github.com/oxibus/ace/pull/37))
+
 ## [0.7.0](https://github.com/oxibus/ace/compare/ace-core-v0.6.1...ace-core-v0.7.0) - 2026-12-15
 
 ### Added

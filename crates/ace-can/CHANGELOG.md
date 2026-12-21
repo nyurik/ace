@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/oxibus/ace/compare/ace-can-v0.7.0...ace-can-v0.8.0) - 2026-12-21
+
+### Added
+
+- *(can)* [**breaking**] optional limit on consecutive FC WAIT frames on the sender ([#41](https://github.com/oxibus/ace/pull/41))
+- *(can)* read-only state accessors on the segmenter ([#38](https://github.com/oxibus/ace/pull/38))
+- *(can)* opt-in classic CAN length checks in the reassembler ([#36](https://github.com/oxibus/ace/pull/36))
+
+### Fixed
+
+- *(can)* CAN FD single frames use the escape form above 8 bytes ([#40](https://github.com/oxibus/ace/pull/40))
+- *(can)* leave room for the address byte in extended/mixed addressing ([#39](https://github.com/oxibus/ace/pull/39))
+
+### Other
+
+- compile the README examples as doctests ([#37](https://github.com/oxibus/ace/pull/37))
+
 ## [0.7.0](https://github.com/oxibus/ace/compare/ace-can-v0.6.1...ace-can-v0.7.0) - 2026-12-15
 
 ### Added
