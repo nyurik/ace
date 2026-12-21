@@ -15,6 +15,7 @@ defmt = { version = "1.2.0" }
 # crate unbuildable for a bare-metal target. Consumers opt into the derives they
 # need, and wire `derive_more/std` from their own `std` feature.
 derive_more = { version = "2.1.1", default-features = false }
+insta = { version = "1.49.0" }
 proc-macro2 = { version = "1.0.106" }
 proptest = { version = "1.10.0" }
 quote = { version = "1.0.45" }

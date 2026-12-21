@@ -24,4 +24,5 @@ defmt = { workspace = true, optional = true }
 heapless.workspace = true
 
 [dev-dependencies]
+insta.workspace = true
 proptest.workspace = true

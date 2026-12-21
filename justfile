@@ -22,6 +22,10 @@ export RUST_BACKTRACE := env('RUST_BACKTRACE', if ci_mode == '1' {'1'} else {'0'
 @_default:
     {{just}} --list
 
+# Accept the current output of the insta snapshot tests, then review the diff
+bless *args:  (cargo-install 'cargo-insta')
+    cargo insta test --accept --workspace --exclude ace-macros --all-features {{args}}
+
 # Build the project
 build:
     cargo build --workspace --all-features --all-targets
