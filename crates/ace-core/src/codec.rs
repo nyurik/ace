@@ -448,7 +448,7 @@ frame_codec_for_range_enum!(u8 =>
     automotive_diag::uds::UdsSessionTypeByte,
 );
 
-frame_codec_for_range_enum!(u16 => automotive_diag::uds::DataIdentifierWord);
+frame_codec_for_range_enum!(u16 => automotive_diag::uds2020::DataIdentifierWord);
 
 /// `DtcGroup` is a 3-byte big-endian value; every value is valid.
 impl<'a> FrameRead<'a> for automotive_diag::uds::DtcGroup {
@@ -497,7 +497,7 @@ frame_codec_for_byte_flags!(
 #[cfg(test)]
 mod automotive_diag_tests {
     use automotive_diag::doip::{NackCode, NackCodeByte, PayloadType};
-    use automotive_diag::uds::{DataIdentifier, DataIdentifierWord};
+    use automotive_diag::uds2020::{DataIdentifier, DataIdentifierWord};
 
     use super::*;
 
@@ -547,7 +547,7 @@ mod automotive_diag_tests {
         let v: DataIdentifierWord = round_trip(&[0xF1, 0x90]);
         assert_eq!(v, DataIdentifierWord::Standard(DataIdentifier::Vin));
         let v: DataIdentifierWord = round_trip(&[0xF2, 0x05]);
-        assert_eq!(v, DataIdentifierWord::Periodic(0x05));
+        assert!(matches!(v, DataIdentifierWord::Periodic(p) if p.get() == 0xF205));
         assert!(DataIdentifierWord::decode(&mut &[0xF1][..]).is_err());
     }
 

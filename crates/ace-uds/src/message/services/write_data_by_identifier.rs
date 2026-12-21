@@ -1,5 +1,5 @@
 use ace_macros::FrameCodec;
-use automotive_diag::uds::DataIdentifierWord;
+use automotive_diag::uds2020::DataIdentifierWord;
 
 use crate::UdsError;
 

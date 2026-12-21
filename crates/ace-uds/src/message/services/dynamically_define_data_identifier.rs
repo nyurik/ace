@@ -1,6 +1,7 @@
 use ace_core::{FrameIter, FrameRead};
 use ace_macros::{FrameCodec, FrameWrite};
-use automotive_diag::uds::{DataDefinitionType, DataIdentifierWord};
+use automotive_diag::uds::DataDefinitionType;
+use automotive_diag::uds2020::DataIdentifierWord;
 
 use crate::UdsError;
 

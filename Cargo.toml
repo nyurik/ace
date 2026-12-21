@@ -6,7 +6,7 @@ members = ["crates/*"]
 heapless = { version = "0.9.4" }
 
 # UDS (ISO 14229) and DoIP (ISO 13400) definitions. ace-core implements the frame codec for them.
-automotive_diag = { version = "0.5.0", default-features = false, features = ["doip", "uds"] }
+automotive_diag = { version = "0.6.0", default-features = false, features = ["doip", "uds"] }
 bytes = { version = "1.11.1", default-features = false }
 darling = { version = "0.24.1" }
 defmt = { version = "1.2.0" }

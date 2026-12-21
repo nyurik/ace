@@ -1,6 +1,6 @@
 use ace_core::{CodecError, FrameIter, FrameRead, FrameWrite};
 use ace_macros::FrameCodec;
-use automotive_diag::uds::ResponseOnEventType;
+use automotive_diag::uds2020::ResponseOnEventType;
 
 use crate::UdsError;
 

@@ -169,9 +169,9 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "automotive_diag"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a764f1bcb34d01fb20c2617688df057110b64b30f5c54aa214929c02901215ec"
+checksum = "322c9f62c3599ab1272afe1f344ad9a8843d220e764e68d155c10cbd218cfd13"
 dependencies = [
  "bitflags 2.13.2",
  "defmt",

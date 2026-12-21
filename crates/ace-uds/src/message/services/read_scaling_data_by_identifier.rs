@@ -1,6 +1,7 @@
 use ace_core::{CodecError, FrameIter};
 use ace_macros::FrameCodec;
-use automotive_diag::uds::{DataIdentifierWord, FormulaIdentifierByte, ScalingExtensionByte};
+use automotive_diag::uds::{FormulaIdentifierByte, ScalingExtensionByte};
+use automotive_diag::uds2020::DataIdentifierWord;
 
 use crate::UdsError;
 
