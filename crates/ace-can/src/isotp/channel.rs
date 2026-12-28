@@ -178,9 +178,18 @@ struct ChannelCore {
     /// frame, and those that check lengths (as we do) ignore it.
     tx_max: usize,
     /// A reception that a new message ended, not reported yet.
-    rx_error: Option<IsoTpError>,
+    lost_reception: Option<LostReception>,
     /// Flow control to send before anything else.
     flow_control: Option<[u8; 3]>,
+}
+
+/// Why a reception ended when a new message arrived. An [`IsoTpError`] would take 72 bytes of every
+/// channel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+enum LostReception {
+    TimedOut,
+    Replaced,
 }
 
 impl<const RX: usize, const TX: usize> IsoTpChannel<RX, TX> {
@@ -298,7 +307,7 @@ impl ChannelCore {
             } else {
                 tx_capacity
             },
-            rx_error: None,
+            lost_reception: None,
             flow_control: None,
         }
     }
@@ -334,8 +343,8 @@ impl ChannelCore {
         match pci.first().map(|byte| byte & TYPE_MASK) {
             Some(SF_TYPE | FF_TYPE) => {
                 // An overdue reception must not take the new message down with it.
-                if let Err(e) = self.rx.poll_timeout(now) {
-                    self.rx_error = Some(e);
+                if self.rx.poll_timeout(now).is_err() {
+                    self.lost_reception = Some(LostReception::TimedOut);
                 }
                 self.receive(buf, pci, now)
             }
@@ -356,7 +365,7 @@ impl ChannelCore {
         match self.rx.feed_at(buf, pci, now) {
             Ok(ReassembleResult::Complete { len }) => {
                 if was_receiving && is(SF_TYPE) {
-                    self.rx_error = Some(IsoTpError::SessionAborted);
+                    self.lost_reception = Some(LostReception::Replaced);
                 }
                 Ok(self.rx.message(buf, len))
             }
@@ -370,7 +379,7 @@ impl ChannelCore {
             ) => {
                 self.flow_control = Some(frame);
                 if was_receiving && is(FF_TYPE) {
-                    self.rx_error = Some(IsoTpError::SessionAborted);
+                    self.lost_reception = Some(LostReception::Replaced);
                 }
                 if frame[0] == FC_OVERFLOW {
                     Err(IsoTpChannelError::Rx(IsoTpError::PayloadTooLarge))
@@ -408,8 +417,11 @@ impl ChannelCore {
         buf: &'a mut [u8; CAN_FD_MAX_DATA],
         now: Instant,
     ) -> Result<Option<&'a [u8]>, IsoTpChannelError> {
-        if let Some(e) = self.rx_error.take() {
-            return Err(IsoTpChannelError::Rx(e));
+        if let Some(lost) = self.lost_reception.take() {
+            return Err(IsoTpChannelError::Rx(match lost {
+                LostReception::TimedOut => IsoTpError::TimeoutNCr,
+                LostReception::Replaced => IsoTpError::SessionAborted,
+            }));
         }
         self.rx.poll_timeout(now).map_err(IsoTpChannelError::Rx)?;
 
@@ -462,7 +474,7 @@ impl ChannelCore {
     }
 
     fn next_poll_at(&self) -> Option<Instant> {
-        if self.flow_control.is_some() || self.rx_error.is_some() {
+        if self.flow_control.is_some() || self.lost_reception.is_some() {
             return Some(Instant::ZERO);
         }
         [self.tx.next_poll_at(), self.rx.next_poll_at()]
