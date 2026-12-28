@@ -24,4 +24,7 @@ defmt = { workspace = true, optional = true }
 heapless.workspace = true
 
 [dev-dependencies]
+can-iso-tp.workspace = true
+embedded-can.workspace = true
+embedded-can-interface.workspace = true
 proptest.workspace = true

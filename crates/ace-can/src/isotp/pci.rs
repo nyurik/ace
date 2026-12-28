@@ -214,24 +214,13 @@ impl<'a> PciFrame<'a> {
             }
 
             PciFrame::FirstFrame { total_len, .. } => {
-                let needed = if *total_len > FF_MAX_LEN_CLASSIC {
-                    6
-                } else {
-                    2
-                };
-                if buf.len() < needed {
-                    return Err(IsoTpError::FrameTooShort { actual: buf.len() });
-                }
+                let too_short = IsoTpError::FrameTooShort { actual: buf.len() };
+                let [b0, b1, b2, b3] = total_len.to_be_bytes();
                 if *total_len > FF_MAX_LEN_CLASSIC {
-                    buf[0] = FF_TYPE;
-                    buf[1] = 0x00;
-                    buf[2..6].copy_from_slice(&total_len.to_be_bytes());
+                    *buf.first_chunk_mut().ok_or(too_short)? = [FF_TYPE, 0x00, b0, b1, b2, b3];
                     Ok(6)
                 } else {
-                    let high = ((*total_len >> 8) as u8) & NIBBLE_MASK;
-                    let low = (*total_len & 0xFF) as u8;
-                    buf[0] = FF_TYPE | high;
-                    buf[1] = low;
+                    *buf.first_chunk_mut().ok_or(too_short)? = [FF_TYPE | b2, b3];
                     Ok(2)
                 }
             }

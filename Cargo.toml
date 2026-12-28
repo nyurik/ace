@@ -8,6 +8,8 @@ heapless = { version = "0.9.4" }
 # UDS (ISO 14229) and DoIP (ISO 13400) definitions. ace-core implements the frame codec for them.
 automotive_diag = { version = "0.6.0", default-features = false, features = ["doip", "uds"] }
 bytes = { version = "1.11.1", default-features = false }
+# An independent ISO-TP implementation that ace-can is tested against
+can-iso-tp = { version = "0.3.0" }
 darling = { version = "0.24.1" }
 defmt = { version = "1.2.0" }
 # default-features = false is required: derive_more's defaults enable `std`, and
@@ -15,6 +17,8 @@ defmt = { version = "1.2.0" }
 # crate unbuildable for a bare-metal target. Consumers opt into the derives they
 # need, and wire `derive_more/std` from their own `std` feature.
 derive_more = { version = "2.1.1", default-features = false }
+embedded-can = { version = "0.4.1" }
+embedded-can-interface = { version = "0.1.1" }
 proc-macro2 = { version = "1.0.106" }
 proptest = { version = "1.10.0" }
 quote = { version = "1.0.45" }

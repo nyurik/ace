@@ -105,24 +105,29 @@ pub enum ReassembleResult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Reassembler<const MAX_FRAME: usize> {
-    config: ReassemblerConfig,
+    core: ReassemblerCore,
     buf: [u8; MAX_FRAME],
+}
+
+/// All of [`Reassembler`] but the buffer, which every method that needs it takes as a slice. This
+/// compiles the logic once, not once per buffer size.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub(super) struct ReassemblerCore {
+    config: ReassemblerConfig,
     state: ReassemblerState,
     /// N_Cr: the next consecutive frame must arrive by then. Set by `feed_at`.
     cr_deadline: Option<Instant>,
     /// Whether `feed` applies the classic CAN length rules. See
     /// [`Reassembler::with_strict_classic_dlc`].
-    strict_classic_dlc: bool,
+    pub(super) strict_classic_dlc: bool,
 }
 
 impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
     pub fn new(config: ReassemblerConfig) -> Self {
         Self {
-            config,
-            buf: [0u8; MAX_FRAME],
-            state: ReassemblerState::Idle,
-            cr_deadline: None,
-            strict_classic_dlc: false,
+            core: ReassemblerCore::new(config),
+            buf: [0; MAX_FRAME],
         }
     }
 
@@ -141,16 +146,90 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
     /// ISO 15765-2 has a receiver ignore such frames. Consecutive frames are not checked (a short
     /// consecutive frame that is not the last one is still accepted). Use it only on classic CAN.
     ///
-    /// Note that `InvalidLength` from [`Self::feed`] then has two meanings: refused by these
-    /// checks (a reception in progress continues) or a malformed first frame (the reception is
-    /// dropped). [`Self::message`] returning `None` tells a caller that a reception is still in
-    /// progress.
+    /// A reception in progress continues after `InvalidLength`, see [`Self::is_idle`].
     pub fn with_strict_classic_dlc(mut self, strict: bool) -> Self {
-        self.strict_classic_dlc = strict;
+        self.core.strict_classic_dlc = strict;
         self
     }
 
-    /// The classic CAN length rules of [`Self::with_strict_classic_dlc`].
+    /// Whether no segmented message is being received.
+    pub const fn is_idle(&self) -> bool {
+        self.core.is_idle()
+    }
+
+    /// Resets to idle, discarding any in-progress session.
+    pub fn reset(&mut self) {
+        self.core.reset()
+    }
+
+    /// Fails with `TimeoutNCr` when the next consecutive frame is overdue, and ends the session.
+    ///
+    /// Expiry is `now >= deadline`. Only sessions fed with [`Self::feed_at`] have a deadline.
+    pub fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
+        self.core.poll_timeout(now)
+    }
+
+    /// Like [`Self::feed`], with the clock: a frame that arrives after the N_Cr deadline ends the
+    /// session with `TimeoutNCr`, and every first or consecutive frame restarts the timer.
+    pub fn feed_at(
+        &mut self,
+        pci_bytes: &[u8],
+        now: Instant,
+    ) -> Result<ReassembleResult, IsoTpError> {
+        self.core.feed_at(&mut self.buf, pci_bytes, now)
+    }
+
+    /// Pads a flow control frame of `len` bytes in `frame` with the configured padding byte up to
+    /// the full classic frame length (8 bytes less the addressing prefix), and returns the new
+    /// length. With no padding configured, or a frame already that long, the length is unchanged.
+    ///
+    /// Call it on the frame buffer the caller built, before the address prefix is added.
+    pub fn pad(&self, frame: &mut [u8], len: usize) -> Result<usize, IsoTpError> {
+        self.core.pad(frame, len)
+    }
+
+    /// Returns the reassembled message bytes after a `Complete` result.
+    /// Returns `None` if reassembly is still in progress or `len` exceeds the buffer.
+    pub fn message(&self, len: usize) -> Option<&[u8]> {
+        self.core.message(&self.buf, len)
+    }
+
+    /// Feeds raw PCI bytes into the reassembler.
+    ///
+    /// The caller must strip the addressing prefix byte before calling this
+    /// function - byte 0 of `pci_bytes` must be the PCI byte.
+    pub fn feed(&mut self, pci_bytes: &[u8]) -> Result<ReassembleResult, IsoTpError> {
+        self.core.feed(&mut self.buf, pci_bytes)
+    }
+}
+
+impl ReassemblerCore {
+    pub(super) fn new(config: ReassemblerConfig) -> Self {
+        Self {
+            config,
+            state: ReassemblerState::Idle,
+            cr_deadline: None,
+            strict_classic_dlc: false,
+        }
+    }
+
+    pub(super) const fn is_idle(&self) -> bool {
+        matches!(self.state, ReassemblerState::Idle)
+    }
+
+    /// When [`Self::poll_timeout`] reports a timeout.
+    pub(super) const fn next_poll_at(&self) -> Option<Instant> {
+        self.cr_deadline
+    }
+
+    /// Restarts N_Cr: the flow control the sender waits for goes out at `now`.
+    pub(super) fn flow_control_sent(&mut self, now: Instant) {
+        if !self.is_idle() {
+            self.cr_deadline = Some(now + self.config.n_cr);
+        }
+    }
+
+    /// The classic CAN length rules of [`Reassembler::with_strict_classic_dlc`].
     fn check_classic_dlc(&self, pci_bytes: &[u8]) -> Result<(), IsoTpError> {
         // Bytes left for PCI and data in an 8-byte frame after the addressing byte.
         let frame_len = 8 - self.config.addressing_mode.pci_offset();
@@ -179,7 +258,6 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
         }
     }
 
-    /// Resets to idle, discarding any in-progress session.
     /// Builds a continue-to-send flow control carrying this reassembler's block size
     /// and separation time.
     ///
@@ -198,15 +276,12 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
         Ok(fc_buf)
     }
 
-    pub fn reset(&mut self) {
+    pub(super) fn reset(&mut self) {
         self.state = ReassemblerState::Idle;
         self.cr_deadline = None;
     }
 
-    /// Fails with `TimeoutNCr` when the next consecutive frame is overdue, and ends the session.
-    ///
-    /// Expiry is `now >= deadline`. Only sessions fed with [`Self::feed_at`] have a deadline.
-    pub fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
+    pub(super) fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
         if self.cr_deadline.is_some_and(|d| now >= d) {
             self.reset();
             return Err(IsoTpError::TimeoutNCr);
@@ -214,15 +289,14 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
         Ok(())
     }
 
-    /// Like [`Self::feed`], with the clock: a frame that arrives after the N_Cr deadline ends the
-    /// session with `TimeoutNCr`, and every first or consecutive frame restarts the timer.
-    pub fn feed_at(
+    pub(super) fn feed_at(
         &mut self,
+        buf: &mut [u8],
         pci_bytes: &[u8],
         now: Instant,
     ) -> Result<ReassembleResult, IsoTpError> {
         self.poll_timeout(now)?;
-        let result = self.feed(pci_bytes);
+        let result = self.feed(buf, pci_bytes);
         self.cr_deadline = match self.state {
             // A rejected frame is not the awaited consecutive frame: keep the running N_Cr, so
             // invalid traffic cannot hold a reception open forever.
@@ -233,12 +307,7 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
         result
     }
 
-    /// Pads a flow control frame of `len` bytes in `frame` with the configured padding byte up to
-    /// the full classic frame length (8 bytes less the addressing prefix), and returns the new
-    /// length. With no padding configured, or a frame already that long, the length is unchanged.
-    ///
-    /// Call it on the frame buffer the caller built, before the address prefix is added.
-    pub fn pad(&self, frame: &mut [u8], len: usize) -> Result<usize, IsoTpError> {
+    pub(super) fn pad(&self, frame: &mut [u8], len: usize) -> Result<usize, IsoTpError> {
         let Some(byte) = self.config.padding else {
             return Ok(len);
         };
@@ -255,20 +324,18 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
         Ok(target)
     }
 
-    /// Returns the reassembled message bytes after a `Complete` result.
-    /// Returns `None` if reassembly is still in progress.
-    pub fn message(&self, len: usize) -> Option<&[u8]> {
+    pub(super) fn message<'a>(&self, buf: &'a [u8], len: usize) -> Option<&'a [u8]> {
         match &self.state {
-            ReassemblerState::Idle => Some(&self.buf[..len]),
+            ReassemblerState::Idle => buf.get(..len),
             ReassemblerState::Active { .. } => None,
         }
     }
 
-    /// Feeds raw PCI bytes into the reassembler.
-    ///
-    /// The caller must strip the addressing prefix byte before calling this
-    /// function - byte 0 of `pci_bytes` must be the PCI byte.
-    pub fn feed(&mut self, pci_bytes: &[u8]) -> Result<ReassembleResult, IsoTpError> {
+    pub(super) fn feed(
+        &mut self,
+        buf: &mut [u8],
+        pci_bytes: &[u8],
+    ) -> Result<ReassembleResult, IsoTpError> {
         if self.strict_classic_dlc {
             self.check_classic_dlc(pci_bytes)?;
         }
@@ -281,7 +348,7 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
                 if len == 0 {
                     return Err(IsoTpError::EmptySingleFrame);
                 }
-                if len > MAX_FRAME {
+                if len > buf.len() {
                     return Err(IsoTpError::PayloadTooLarge);
                 }
                 // The PCI promises `len` bytes. A frame that carries fewer must not
@@ -289,7 +356,7 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
                 if data.len() < len {
                     return Err(IsoTpError::FrameTooShort { actual: data.len() });
                 }
-                self.buf[..len].copy_from_slice(&data[..len]);
+                buf[..len].copy_from_slice(&data[..len]);
                 self.state = ReassemblerState::Idle;
                 Ok(ReassembleResult::Complete { len })
             }
@@ -310,14 +377,13 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
                     n => n - 2,
                 };
                 if total <= single_frame_capacity {
-                    self.state = ReassemblerState::Idle;
                     return Err(IsoTpError::InvalidLength);
                 }
 
                 // A message larger than the buffer is refused on the wire with flow control
                 // status overflow (0x32), so the sender stops, and any session in progress is
                 // dropped.
-                if total > MAX_FRAME {
+                if total > buf.len() {
                     self.state = ReassemblerState::Idle;
                     let mut fc_buf = [0u8; 3];
                     PciFrame::FlowControl {
@@ -334,8 +400,8 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
 
                 let was_active = matches!(self.state, ReassemblerState::Active { .. });
 
-                let copy_len = data.len().min(total).min(MAX_FRAME);
-                self.buf[..copy_len].copy_from_slice(&data[..copy_len]);
+                let copy_len = data.len().min(total).min(buf.len());
+                buf[..copy_len].copy_from_slice(&data[..copy_len]);
 
                 self.state = ReassemblerState::Active {
                     total_len,
@@ -384,10 +450,12 @@ impl<const MAX_FRAME: usize> Reassembler<MAX_FRAME> {
                 }
 
                 let total = total_len as usize;
-                let remaining = total - received;
-                let copy_len = data.len().min(remaining);
-
-                self.buf[received..received + copy_len].copy_from_slice(&data[..copy_len]);
+                // Both ends hold by construction: `total` was checked against the buffer.
+                let free = buf.get_mut(received..total).unwrap_or_default();
+                let copy_len = data.len().min(free.len());
+                for (to, from) in free.iter_mut().zip(data) {
+                    *to = *from;
+                }
 
                 let new_received = received + copy_len;
                 let new_sequence = (next_sequence + 1) & NIBBLE_MASK;

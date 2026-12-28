@@ -9,6 +9,7 @@ publish = false
 [workspace]
 
 [dependencies]
+ace-can = { path = "../../crates/ace-can" }
 ace-core = { path = "../../crates/ace-core" }
 ace-server = { path = "../../crates/ace-server" }
 

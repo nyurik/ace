@@ -1,4 +1,5 @@
-//! A small reference firmware: a UDS server with a stub handler on a bare-metal target.
+//! A small reference firmware: a UDS server with a stub handler behind an ISO-TP channel, on a
+//! bare-metal target.
 //!
 //! `just test-no-panic` builds it in release mode and looks in the linked ELF for calls into
 //! the panic machinery. Input comes from volatile reads, so the optimiser cannot fold the
@@ -9,8 +10,9 @@
 #![no_main]
 
 use core::panic::PanicInfo;
-use core::ptr::{addr_of, read_volatile};
+use core::ptr::{addr_of, addr_of_mut, read_volatile, write_volatile};
 
+use ace_can::{IsoTpChannel, IsoTpChannelConfig, IsoTpFrameFormat};
 use ace_core::Vec;
 use ace_core::clock::Instant;
 use ace_core::io::{InboundFrame, NodeAddress};
@@ -79,10 +81,12 @@ type Server = UdsServer<
     Provider,
 >;
 
-/// Bytes the "bus" delivers. Written by hardware in real firmware, so it is read volatile.
+/// Data field of the CAN frame the "bus" delivers. Written by hardware in real firmware, so it is read volatile.
 static mut RX: [u8; MAX_FRAME] = [0; MAX_FRAME];
 static mut RX_LEN: usize = 0;
 static mut NOW_US: u64 = 0;
+/// Data field of the CAN frame to send.
+static mut TX: [u8; MAX_FRAME] = [0; MAX_FRAME];
 
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
@@ -103,25 +107,36 @@ pub extern "C" fn _start() -> ! {
     }
     let mut server = Server::new(config, Stub, Provider, NodeAddress(0x1000));
 
+    let mut channel: IsoTpChannel<MAX_FRAME, MAX_FRAME> =
+        IsoTpChannel::new(IsoTpChannelConfig::new(IsoTpFrameFormat::Fd));
+
     loop {
-        let mut request = [0u8; MAX_FRAME];
+        let mut frame = [0u8; MAX_FRAME];
         // SAFETY: single-threaded, and RX is only touched here.
         let len = unsafe { read_volatile(addr_of!(RX_LEN)) }.min(MAX_FRAME);
-        for (i, byte) in request.iter_mut().enumerate().take(len) {
+        for (i, byte) in frame.iter_mut().enumerate().take(len) {
             *byte = unsafe { read_volatile(addr_of!(RX[i])) };
         }
         let now = Instant::from_micros(unsafe { read_volatile(addr_of!(NOW_US)) });
 
-        let frame = InboundFrame::new(
-            NodeAddress(0x0E80),
-            NodeAddress(0x1000),
-            request.get(..len).unwrap_or(&[]),
-        );
-        let _ = server.handle(&frame, now);
+        if let Ok(Some(request)) = channel.handle(frame.get(..len).unwrap_or(&[]), now) {
+            let request = InboundFrame::new(NodeAddress(0x0E80), NodeAddress(0x1000), request);
+            let _ = server.handle(&request, now);
+        }
         let _ = server.tick(now);
 
         let mut out: Vec<(NodeAddress, Vec<u8, MAX_FRAME>), MAX_OUTBOX> = Vec::new();
         let _ = server.drain_outbox(&mut out);
+        for (_, response) in &out {
+            let _ = channel.send(response);
+            while let Ok(Some(data)) = channel.poll(&mut frame, now) {
+                for (i, byte) in data.iter().enumerate().take(MAX_FRAME) {
+                    // SAFETY: single-threaded, and TX is only touched here.
+                    unsafe { write_volatile(addr_of_mut!(TX[i]), *byte) };
+                }
+            }
+        }
+        let _ = channel.next_poll_at();
         let _ = server.take_pending_reset();
     }
 }

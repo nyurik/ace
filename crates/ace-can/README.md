@@ -8,9 +8,38 @@
 [![CI build status](https://github.com/oxibus/ace/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/ace/actions)
 [![Codecov](https://codecov.io/gh/oxibus/ace/graph/badge.svg?component=ace-can)](https://app.codecov.io/gh/oxibus/ace/components)
 
-ISO-TP implementation (ISO 15765-2). Provides the reassembler and segmenter used by `ace-gateway`'s `IsoTpNode` to bridge DoIP UDS payloads to CAN frames.
+ISO-TP implementation (ISO 15765-2) for classic CAN and CAN FD, without I/O, clock or allocation.
 
-**Design:** addressing mode (Normal / Extended / Mixed) is a caller concern. The reassembler and segmenter operate on pure PCI bytes — callers strip/prepend the address byte at the transport boundary.
+`IsoTpChannel` is a complete endpoint: it segments and reassembles in both directions at once, and handles flow control, STmin, timeouts, padding and address bytes. Pass it received frames, and send the frames it returns:
+
+```rust
+use ace_can::{IsoTpChannel, IsoTpChannelConfig, IsoTpChannelError, IsoTpFrameFormat};
+use ace_core::clock::Instant;
+
+fn main() -> Result<(), IsoTpChannelError> {
+    // Receives messages of up to 4095 bytes, sends up to 256
+    let mut channel: IsoTpChannel<4095, 256> =
+        IsoTpChannel::new(IsoTpChannelConfig::new(IsoTpFrameFormat::Classic));
+    let now = Instant::ZERO; // your clock
+
+    // For the data field of every CAN frame with the peer's ID:
+    if let Some(request) = channel.handle(&[0x02, 0x3E, 0x00], now)? {
+        assert_eq!(request, [0x3E, 0x00]);
+        channel.send(&[0x7E, 0x00])?;
+    }
+
+    // Afterwards, and when `channel.next_poll_at()` is reached:
+    let mut buf = [0; 64];
+    while let Some(frame) = channel.poll(&mut buf, now)? {
+        assert_eq!(frame, [0x02, 0x7E, 0x00]); // put it on the bus
+    }
+    Ok(())
+}
+```
+
+## Building blocks
+
+`Segmenter` and `Reassembler` each handle one direction, for callers that need their own flow control or timing. They operate on pure PCI bytes: callers strip/prepend the address byte.
 
 ```rust
 use ace_can::{IsoTpAddressingMode::Normal, SegmentResult, Segmenter, SegmenterConfig};

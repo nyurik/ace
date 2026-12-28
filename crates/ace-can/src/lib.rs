@@ -16,6 +16,7 @@ pub mod ext {
 
 pub mod isotp {
     pub mod address;
+    pub mod channel;
     pub mod pci;
     pub mod reassembler;
     pub mod segmenter;
@@ -28,6 +29,7 @@ pub use error::{CanError, IsoTpError};
 pub use ext::classic::{CanFrameExt, CanFrameMutExt};
 pub use ext::fd::{CanFdFrameExt, CanFdFrameMutExt, dlc_to_len, len_to_dlc};
 pub use isotp::address::IsoTpAddressingMode;
+pub use isotp::channel::{IsoTpChannel, IsoTpChannelConfig, IsoTpChannelError, IsoTpFrameFormat};
 pub use isotp::pci::{FlowStatus, PciFrame};
 pub use isotp::reassembler::{ReassembleResult, Reassembler, ReassemblerConfig};
 pub use isotp::segmenter::{SegmentResult, Segmenter, SegmenterConfig};

@@ -123,12 +123,20 @@ pub enum SegmentResult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Segmenter<const ISOTP_MAX_FRAME: usize> {
-    config: SegmenterConfig,
+    core: SegmenterCore,
     payload: heapless::Vec<u8, ISOTP_MAX_FRAME>,
+}
+
+/// All of [`Segmenter`] but the payload, which every method that needs it takes as an argument. This
+/// compiles the logic once, not once per payload size.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub(super) struct SegmenterCore {
+    config: SegmenterConfig,
     state: SegmenterState,
     timing: SegmenterTiming,
     /// WAIT flow controls accepted in a row. `None` accepts any number.
-    max_wait_frames: Option<u8>,
+    pub(super) max_wait_frames: Option<u8>,
 }
 
 /// Deadlines used by the `_at` methods.
@@ -154,27 +162,37 @@ fn st_min_duration(raw: u8) -> Duration {
     }
 }
 
+/// Copies `data` behind the PCI bytes and returns the length of the frame.
+fn write_data(out_buf: &mut [u8], pci_len: usize, data: &[u8]) -> Result<usize, IsoTpError> {
+    let end = pci_len + data.len();
+    let actual = out_buf.len();
+    let Some(out) = out_buf.get_mut(pci_len..end) else {
+        return Err(IsoTpError::FrameTooShort { actual });
+    };
+    for (to, from) in out.iter_mut().zip(data) {
+        *to = *from;
+    }
+    Ok(end)
+}
+
 impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
     pub fn new(config: SegmenterConfig) -> Self {
         Self {
-            config,
+            core: SegmenterCore::new(config),
             payload: heapless::Vec::new(),
-            state: SegmenterState::Idle,
-            timing: SegmenterTiming::default(),
-            max_wait_frames: None,
         }
     }
 
     /// Whether no transfer is in progress: nothing was started, the last frame went out, or the
     /// transfer ended (reset, error, timeout).
     pub const fn is_idle(&self) -> bool {
-        matches!(self.state, SegmenterState::Idle)
+        self.core.is_idle()
     }
 
     /// Whether the transfer is waiting for the receiver's flow control (after the first frame,
     /// at the end of a block, or after a WAIT).
     pub const fn is_waiting_for_flow_control(&self) -> bool {
-        matches!(self.state, SegmenterState::WaitingForFlowControl { .. })
+        self.core.is_waiting_for_flow_control()
     }
 
     /// The raw STmin byte of the last ContinueToSend flow control, while consecutive frames are
@@ -183,10 +201,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
     /// For callers that pace frames themselves with [`Self::next_frame`]. ISO 15765-2 encoding:
     /// 0x00 to 0x7F milliseconds, 0xF1 to 0xF9 100 to 900 microseconds, other values reserved.
     pub const fn peer_st_min(&self) -> Option<u8> {
-        match self.state {
-            SegmenterState::Sending { sent, st_min, .. } if sent > 0 => Some(st_min),
-            _ => None,
-        }
+        self.core.peer_st_min()
     }
 
     /// Limits how many WAIT flow controls in a row the receiver may send.
@@ -198,29 +213,122 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
     /// [`IsoTpError::WaitLimit`]; `0` refuses the first WAIT. Without this call any number of
     /// WAITs is accepted, as before.
     pub fn with_max_wait_frames(mut self, max: u8) -> Self {
-        self.max_wait_frames = Some(max);
+        self.core.max_wait_frames = Some(max);
         self
     }
 
     /// Begins a new segmentation session with the given payload.
     pub fn start(&mut self, payload: &[u8]) -> Result<(), IsoTpError> {
-        if payload.is_empty() {
+        self.core.start(&mut self.payload, payload)
+    }
+
+    /// Resets to idle, discarding any active session.
+    pub fn reset(&mut self) {
+        self.payload.clear();
+        self.core.reset()
+    }
+
+    /// Fails with `TimeoutNAs` or `TimeoutNBs` when a deadline has passed, and ends the session.
+    ///
+    /// Expiry is `now >= deadline`.
+    pub fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
+        self.core.poll_timeout(now)
+    }
+
+    /// Reports that the bus confirmed the last frame, which stops the N_As timer. While a flow
+    /// control is awaited, N_Bs starts from this moment.
+    pub fn frame_confirmed(&mut self, now: Instant) {
+        self.core.frame_confirmed(now)
+    }
+
+    /// Like [`Self::handle_flow_control`], and restarts or stops the N_Bs timer. A WAIT flow
+    /// control restarts it. Clear to send stops it and takes the STmin from the frame.
+    pub fn handle_flow_control_at(
+        &mut self,
+        pci_bytes: &[u8],
+        now: Instant,
+    ) -> Result<(), IsoTpError> {
+        self.core.handle_flow_control_at(pci_bytes, now)
+    }
+
+    /// Like [`Self::next_frame`], with the clock: it enforces the N_As and N_Bs timeouts and
+    /// the receiver's STmin.
+    ///
+    /// Call [`Self::frame_confirmed`] when the bus confirms each frame, or N_As expires.
+    pub fn next_frame_at(
+        &mut self,
+        out_buf: &mut [u8],
+        now: Instant,
+    ) -> Result<SegmentResult, IsoTpError> {
+        self.core.next_frame_at(&self.payload, out_buf, now)
+    }
+
+    /// Handles an incoming flow control frame from the receiver.
+    ///
+    /// `pci_bytes` must be raw PCI bytes - the caller strips the addressing
+    /// prefix byte before passing to this function.
+    pub fn handle_flow_control(&mut self, pci_bytes: &[u8]) -> Result<(), IsoTpError> {
+        self.core.handle_flow_control(pci_bytes)
+    }
+
+    /// Writes the next ISO-TP frame as raw PCI bytes into `out_buf`.
+    ///
+    /// For extended/mixed addressing the caller prepends N_TA or N_AE
+    /// before putting the frame on the wire.
+    pub fn next_frame(&mut self, out_buf: &mut [u8]) -> Result<SegmentResult, IsoTpError> {
+        self.core.next_frame(&self.payload, out_buf)
+    }
+}
+
+impl SegmenterCore {
+    pub(super) fn new(config: SegmenterConfig) -> Self {
+        Self {
+            config,
+            state: SegmenterState::Idle,
+            timing: SegmenterTiming::default(),
+            max_wait_frames: None,
+        }
+    }
+
+    pub(super) const fn is_idle(&self) -> bool {
+        matches!(self.state, SegmenterState::Idle)
+    }
+
+    pub(super) const fn is_waiting_for_flow_control(&self) -> bool {
+        matches!(self.state, SegmenterState::WaitingForFlowControl { .. })
+    }
+
+    pub(super) const fn peer_st_min(&self) -> Option<u8> {
+        match self.state {
+            SegmenterState::Sending { sent, st_min, .. } if sent > 0 => Some(st_min),
+            _ => None,
+        }
+    }
+
+    pub(super) fn start(
+        &mut self,
+        payload: &mut heapless::VecView<u8>,
+        message: &[u8],
+    ) -> Result<(), IsoTpError> {
+        if message.is_empty() {
             return Err(IsoTpError::InvalidLength);
         }
 
-        if payload.len() > ISOTP_MAX_FRAME {
+        if message.len() > payload.capacity() {
             return Err(IsoTpError::PayloadTooLarge);
         }
 
-        if payload.len() > u32::MAX as usize {
+        if message.len() > u32::MAX as usize {
             return Err(IsoTpError::PayloadTooLarge);
         }
 
-        self.payload.clear();
-        self.payload
-            .extend_from_slice(payload)
+        payload.clear();
+        payload
+            .extend_from_slice(message)
             .map_err(|_| IsoTpError::PayloadTooLarge)?;
 
+        // The deadlines of a replaced transfer must not end this one.
+        self.timing = SegmenterTiming::default();
         self.state = SegmenterState::Sending {
             next_sequence: 1,
             sent: 0,
@@ -231,17 +339,12 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
         Ok(())
     }
 
-    /// Resets to idle, discarding any active session.
-    pub fn reset(&mut self) {
-        self.payload.clear();
+    pub(super) fn reset(&mut self) {
         self.state = SegmenterState::Idle;
         self.timing = SegmenterTiming::default();
     }
 
-    /// Fails with `TimeoutNAs` or `TimeoutNBs` when a deadline has passed, and ends the session.
-    ///
-    /// Expiry is `now >= deadline`.
-    pub fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
+    pub(super) fn poll_timeout(&mut self, now: Instant) -> Result<(), IsoTpError> {
         if self.timing.tx_deadline.is_some_and(|d| now >= d) {
             self.reset();
             return Err(IsoTpError::TimeoutNAs);
@@ -253,18 +356,24 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
         Ok(())
     }
 
-    /// Reports that the bus confirmed the last frame, which stops the N_As timer. While a flow
-    /// control is awaited, N_Bs starts from this moment.
-    pub fn frame_confirmed(&mut self, now: Instant) {
+    /// When the `_at` methods have something to do: send a frame (a time in the past is now) or
+    /// report a timeout.
+    pub(super) fn next_poll_at(&self) -> Option<Instant> {
+        match self.state {
+            SegmenterState::Idle => None,
+            SegmenterState::WaitingForFlowControl { .. } => self.timing.fc_deadline,
+            SegmenterState::Sending { .. } => Some(self.timing.next_cf_at.unwrap_or(Instant::ZERO)),
+        }
+    }
+
+    pub(super) fn frame_confirmed(&mut self, now: Instant) {
         self.timing.tx_deadline = None;
         if self.timing.fc_deadline.is_some() {
             self.timing.fc_deadline = Some(now + self.config.n_bs);
         }
     }
 
-    /// Like [`Self::handle_flow_control`], and restarts or stops the N_Bs timer. A WAIT flow
-    /// control restarts it. Clear to send stops it and takes the STmin from the frame.
-    pub fn handle_flow_control_at(
+    pub(super) fn handle_flow_control_at(
         &mut self,
         pci_bytes: &[u8],
         now: Instant,
@@ -286,12 +395,9 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
         Ok(())
     }
 
-    /// Like [`Self::next_frame`], with the clock: it enforces the N_As and N_Bs timeouts and
-    /// the receiver's STmin.
-    ///
-    /// Call [`Self::frame_confirmed`] when the bus confirms each frame, or N_As expires.
-    pub fn next_frame_at(
+    pub(super) fn next_frame_at(
         &mut self,
+        payload: &[u8],
         out_buf: &mut [u8],
         now: Instant,
     ) -> Result<SegmentResult, IsoTpError> {
@@ -309,7 +415,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
             _ => 0,
         };
 
-        let result = self.next_frame(out_buf)?;
+        let result = self.next_frame(payload, out_buf)?;
         if matches!(result, SegmentResult::Frame { .. }) {
             self.timing.tx_deadline = Some(now + self.config.n_as);
             match self.state {
@@ -351,11 +457,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
         Ok(target)
     }
 
-    /// Handles an incoming flow control frame from the receiver.
-    ///
-    /// `pci_bytes` must be raw PCI bytes - the caller strips the addressing
-    /// prefix byte before passing to this function.
-    pub fn handle_flow_control(&mut self, pci_bytes: &[u8]) -> Result<(), IsoTpError> {
+    pub(super) fn handle_flow_control(&mut self, pci_bytes: &[u8]) -> Result<(), IsoTpError> {
         let pci = PciFrame::parse(pci_bytes)?;
 
         let (next_sequence, sent, waits) = match &self.state {
@@ -403,11 +505,11 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
         }
     }
 
-    /// Writes the next ISO-TP frame as raw PCI bytes into `out_buf`.
-    ///
-    /// For extended/mixed addressing the caller prepends N_TA or N_AE
-    /// before putting the frame on the wire.
-    pub fn next_frame(&mut self, out_buf: &mut [u8]) -> Result<SegmentResult, IsoTpError> {
+    pub(super) fn next_frame(
+        &mut self,
+        payload: &[u8],
+        out_buf: &mut [u8],
+    ) -> Result<SegmentResult, IsoTpError> {
         match self.state.clone() {
             SegmenterState::Idle => Ok(SegmentResult::Complete),
 
@@ -419,7 +521,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                 block_remaining,
                 st_min,
             } => {
-                let total = self.payload.len();
+                let total = payload.len();
                 // With extended or mixed addressing the caller puts the address byte in front of
                 // every frame, so PCI and data get one byte less of the frame.
                 let offset = self.config.addressing_mode.pci_offset();
@@ -450,14 +552,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                         });
                     };
                     pci.copy_from_slice(header);
-                    let end = pci_len + total;
-
-                    if out_buf.len() < end {
-                        return Err(IsoTpError::FrameTooShort {
-                            actual: out_buf.len(),
-                        });
-                    }
-                    out_buf[pci_len..end].copy_from_slice(&self.payload);
+                    let end = write_data(out_buf, pci_len, payload)?;
 
                     self.state = SegmenterState::Idle;
 
@@ -473,26 +568,19 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                 if sent == 0 {
                     let pci = PciFrame::FirstFrame {
                         total_len: total as u32,
-                        data: &self.payload,
+                        data: payload,
                     };
 
                     let pci_len = pci.encode_header(out_buf)?;
                     let Some(room) = max_data.checked_sub(pci_len).filter(|room| *room > 0) else {
                         return Err(IsoTpError::FrameTooShort { actual: max_data });
                     };
-                    let data_in_ff = room.min(total);
-                    let end = pci_len + data_in_ff;
-
-                    if out_buf.len() < end {
-                        return Err(IsoTpError::FrameTooShort {
-                            actual: out_buf.len(),
-                        });
-                    }
-                    out_buf[pci_len..end].copy_from_slice(&self.payload[..data_in_ff]);
+                    let data = payload.get(..room).unwrap_or(payload);
+                    let end = write_data(out_buf, pci_len, data)?;
 
                     self.state = SegmenterState::WaitingForFlowControl {
                         next_sequence: 1,
-                        sent: data_in_ff,
+                        sent: data.len(),
                         waits: 0,
                     };
 
@@ -503,7 +591,7 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
 
                 // region: Consecutive frame
 
-                let remaining = &self.payload[sent..];
+                let remaining = payload.get(sent..).unwrap_or_default();
                 let pci = PciFrame::ConsecutiveFrame {
                     sequence_number: next_sequence,
                     data: remaining,
@@ -513,18 +601,10 @@ impl<const ISOTP_MAX_FRAME: usize> Segmenter<ISOTP_MAX_FRAME> {
                 let Some(room) = max_data.checked_sub(pci_len).filter(|room| *room > 0) else {
                     return Err(IsoTpError::FrameTooShort { actual: max_data });
                 };
-                let data_in_cf = room.min(remaining.len());
-                let end = pci_len + data_in_cf;
+                let data = remaining.get(..room).unwrap_or(remaining);
+                let end = write_data(out_buf, pci_len, data)?;
 
-                if out_buf.len() < end {
-                    return Err(IsoTpError::FrameTooShort {
-                        actual: out_buf.len(),
-                    });
-                }
-
-                out_buf[pci_len..end].copy_from_slice(&remaining[..data_in_cf]);
-
-                let new_sent = sent + data_in_cf;
+                let new_sent = sent + data.len();
                 let new_sequence = (next_sequence + 1) & 0x0F;
 
                 if new_sent >= total {
